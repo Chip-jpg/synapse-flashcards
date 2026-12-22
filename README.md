@@ -292,7 +292,7 @@ Merging moves every active card and note from one tag to the one you choose, all
 or note that already has both just loses the old one, so none gains a tag. Deleted cards and
 notes, and cards in archived decks, can't change, so they keep the old tag and come back with it
 if restored; the screen says how many. Tags below the merged one (`bio::cells` for `bio`) stay as
-they are. On the Study
+they are. An exam on the merged tag moves to the tag you chose. On the Study
 Desk, *Review by tag* reviews the due cards with a tag from every active deck together, each
 showing its deck; ratings are recorded exactly as in a deck's review. Deleting a card or note, or
 archiving its deck, keeps its tags for when it comes back.
