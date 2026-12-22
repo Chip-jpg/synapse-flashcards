@@ -1,4 +1,4 @@
-import { useT, translate } from "./i18n";
+import { useT, translate, formatNumber } from "./i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   deleteSource,
@@ -140,7 +140,7 @@ export function formatSize(
 ): string {
   if (bytes < 1000) return t("sources.bytes", { count: bytes });
   if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`;
-  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  return `${formatNumber(bytes / 1_000_000, 1)} MB`;
 }
 
 /** "PDF · 12 pages · 2.3 MB": what a source is, in one line. */

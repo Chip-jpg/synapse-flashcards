@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { COMMAND_ERROR_FALLBACK } from "./api";
-import { useT } from "./i18n";
+import { useT, locale } from "./i18n";
 import { AlertIcon, CheckIcon, InfoIcon } from "./icons";
 
 /** A stored ISO-8601 time as a short local date and time, e.g. "Sep 16, 2026, 12:50 PM". */
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** Focuses the returned element once, when it mounts, if `enabled`. */

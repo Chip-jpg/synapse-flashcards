@@ -7,7 +7,7 @@ import {
   type RetentionPreview,
   type RetentionSettings,
 } from "./api";
-import { translate, useT } from "./i18n";
+import { translate, useT, locale, formatNumber } from "./i18n";
 import { ChartIcon } from "./icons";
 import { useFocusOnMount } from "./ui";
 
@@ -447,7 +447,7 @@ function Estimate({
           </table>
           <p className="field-hint">
             {t("retention.estimateCaveat", {
-              count: preview.cards.toLocaleString(),
+              count: preview.cards.toLocaleString(locale()),
               cardWord: plural(preview.cards, "retention.cardOne", "retention.cardOther"),
               ratings: t(preview.ownRatings ? "retention.ownRatings" : "retention.averageRatings"),
             })}
@@ -484,7 +484,7 @@ function Estimate({
 
 /** Reviews a day as words, e.g. "0.4", "4.0", "12". */
 export function formatReviews(perDay: number): string {
-  return perDay < 9.95 ? perDay.toFixed(1) : Math.round(perDay).toLocaleString();
+  return perDay < 9.95 ? formatNumber(perDay, 1) : Math.round(perDay).toLocaleString(locale());
 }
 
 /**
@@ -498,8 +498,8 @@ export function formatRemembered(
 ): string {
   const share = cards > 0 ? (remembered / cards) * 100 : 0;
   return t("retention.remembered", {
-    remembered: Math.round(remembered).toLocaleString(),
-    cards: cards.toLocaleString(),
-    percent: share.toFixed(1),
+    remembered: Math.round(remembered).toLocaleString(locale()),
+    cards: cards.toLocaleString(locale()),
+    percent: formatNumber(share, 1),
   });
 }
