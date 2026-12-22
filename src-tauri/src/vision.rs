@@ -523,7 +523,7 @@ mod tests {
     use crate::extract::{Document, ExtractedText};
     use crate::ocr::test_support::{self as pages, TestPage};
     use crate::ocr::PageProblem;
-    use crate::suggest::tests::{chat, fake_ollama};
+    use crate::suggest::tests::{chat, fake_ollama, fake_ollama_holding};
     use serde_json::{json, Value};
     use std::path::Path;
     use std::sync::Mutex;
@@ -1124,8 +1124,12 @@ mod tests {
                 .unwrap();
             let stop = CancellationToken::new();
             // Ollama never answers the chat (status 0 holds it open), and the
-            // user stops while it's waiting.
-            let (base, server) = fake_ollama(vec![(200, tags(&[MODEL], &[])), (0, String::new())]);
+            // user stops once it has arrived there.
+            let (held, waiting) = std::sync::mpsc::channel();
+            let (base, server) = fake_ollama_holding(
+                vec![(200, tags(&[MODEL], &[])), (0, String::new())],
+                Some(held),
+            );
             let stopping = stop.clone();
             let asking = ollama(&base);
             let result = read_source(
@@ -1141,12 +1145,14 @@ mod tests {
                 |_| {},
             );
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(300));
+                waiting.recv().unwrap();
                 stopping.cancel();
             });
             let result = result.await.unwrap();
             assert!(result.stopped);
             assert!(result.read.is_empty());
+            // Page 3 wasn't looked at either.
+            assert!(result.skipped.is_empty());
             assert_eq!(server.join().unwrap().len(), 2);
             assert_eq!(
                 recognition::latest(&pool, source.asset.id, 2)
