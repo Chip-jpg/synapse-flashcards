@@ -317,6 +317,8 @@ function Card({
       // a held-down key shouldn't answer twice.
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
       if (event.repeat || isTypingTarget(event.target)) return;
+      // A dialog over the card (the command palette) has its own keys.
+      if (event.target instanceof Element && event.target.closest("dialog")) return;
 
       if (!revealed) {
         if (event.key !== " " && event.key !== "Enter") return;
