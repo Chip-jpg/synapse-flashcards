@@ -371,13 +371,13 @@ fn check_entries(
         if entry.enclosed_name().is_none() || !entry.is_file() {
             return Err(not_an_export(format!(
                 "entry {:?} is not a plain file with a safe name",
-                entry.name()
+                String::from_utf8_lossy(entry.name_raw())
             )));
         }
         if entry.encrypted() {
             return Err(not_an_export(format!(
                 "entry {:?} is encrypted",
-                entry.name()
+                String::from_utf8_lossy(entry.name_raw())
             )));
         }
         if !matches!(
@@ -386,7 +386,7 @@ fn check_entries(
         ) {
             return Err(not_an_export(format!(
                 "entry {:?} uses unsupported compression",
-                entry.name()
+                String::from_utf8_lossy(entry.name_raw())
             )));
         }
         if entry.size() > limit {
@@ -3001,7 +3001,7 @@ mod tests {
     fn entry_names_of(archive: &[u8]) -> Vec<String> {
         let mut zip = ZipArchive::new(Cursor::new(archive)).unwrap();
         (0..zip.len())
-            .map(|i| zip.by_index(i).unwrap().name().to_string())
+            .map(|i| zip.by_index(i).unwrap().name().unwrap().to_string())
             .collect()
     }
 

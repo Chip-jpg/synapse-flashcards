@@ -1144,7 +1144,7 @@ mod tests {
             let mut entry = archive.by_index(index).unwrap();
             let mut content = String::new();
             entry.read_to_string(&mut content).unwrap();
-            parts.push((entry.name().to_string(), content));
+            parts.push((entry.name().unwrap().to_string(), content));
         }
         parts.push((
             "docProps/core.xml".to_string(),
