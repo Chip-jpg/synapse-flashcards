@@ -74,7 +74,8 @@ describe("command palette", () => {
 
     await user.type(within(dialog).getByRole("combobox"), "{ArrowUp}");
 
-    expect(scrolled.at(-1)).toBe(within(dialog).getAllByRole("option").at(-1)!.textContent);
+    const options = within(dialog).getAllByRole("option");
+    expect(scrolled[scrolled.length - 1]).toBe(options[options.length - 1].textContent);
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
