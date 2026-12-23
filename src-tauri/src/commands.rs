@@ -1272,7 +1272,7 @@ pub async fn merge_tags(
     into_tag_id: i64,
 ) -> Result<MergedTags, CommandError> {
     let pool = pool(&app, &database).await?;
-    tags::merge_tags(&pool, from_tag_id, into_tag_id)
+    tags::merge_tags(&pool, from_tag_id, into_tag_id, Utc::now())
         .await
         .map_err(|err| match err {
             MergeError::SameTag => CommandError {

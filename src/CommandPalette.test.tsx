@@ -62,6 +62,23 @@ describe("command palette", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("scrolls the option chosen with the arrow keys into view", async () => {
+    fakeBackend();
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.textContent ?? "");
+    };
+    const user = userEvent.setup();
+    render(<App />);
+    const dialog = open();
+
+    await user.type(within(dialog).getByRole("combobox"), "{ArrowUp}");
+
+    const options = within(dialog).getAllByRole("option");
+    expect(scrolled[scrolled.length - 1]).toBe(options[options.length - 1].textContent);
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
   it("opens a deck", async () => {
     fakeBackend();
     const user = userEvent.setup();

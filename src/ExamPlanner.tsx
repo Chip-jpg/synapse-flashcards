@@ -14,7 +14,7 @@ import {
 import { loadDeckChoices, type DeckChoices } from "./deckChoices";
 import { FormActions, SelectField, TextField, useFormSave } from "./forms";
 import { PencilIcon, PlayIcon, PlusIcon, TrashIcon } from "./icons";
-import { useT } from "./i18n";
+import { useT, locale } from "./i18n";
 import type { ReviewedTag } from "./ReviewSession";
 import { useUnsavedChanges } from "./unsaved";
 import { Message, useFocusOnMount } from "./ui";
@@ -54,7 +54,7 @@ function localToday(): string {
 /** A `YYYY-MM-DD` date as a medium local date, e.g. "Dec 1, 2026". */
 function formatDate(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, { dateStyle: "medium" });
+  return new Date(year, month - 1, date).toLocaleDateString(locale(), { dateStyle: "medium" });
 }
 
 /** "in 3 days", "tomorrow", "today" or "2 days ago". */

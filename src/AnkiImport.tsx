@@ -9,14 +9,14 @@ import {
   type ReadAnkiFile,
 } from "./api";
 import { UploadIcon } from "./icons";
-import { useT } from "./i18n";
+import { useT, locale } from "./i18n";
 import { useUnsavedChanges } from "./unsaved";
 
 type T = ReturnType<typeof useT>["t"];
 
-const cards = (number: number, t: T) => t(number === 1 ? "common.cardOne" : "common.cardOther", { count: number.toLocaleString("en-US") });
-const notes = (number: number, t: T) => t(number === 1 ? "anki.noteOne" : "anki.noteOther", { count: number.toLocaleString("en-US") });
-const decks = (number: number, t: T) => t(number === 1 ? "anki.deckOne" : "anki.deckOther", { count: number.toLocaleString("en-US") });
+const cards = (number: number, t: T) => t(number === 1 ? "common.cardOne" : "common.cardOther", { count: number.toLocaleString(locale()) });
+const notes = (number: number, t: T) => t(number === 1 ? "anki.noteOne" : "anki.noteOther", { count: number.toLocaleString(locale()) });
+const decks = (number: number, t: T) => t(number === 1 ? "anki.deckOne" : "anki.deckOther", { count: number.toLocaleString(locale()) });
 
 /** The cards adding would create, plus the reversed ones. */
 function cardTotal(file: ReadAnkiFile, bothDirections: boolean): number {
@@ -45,7 +45,7 @@ function leftOut(skipped: AnkiSkipped, t: T): string | null {
 /** Which pictures of front/back cards are left out, as one sentence, or null when none are. */
 function picturesLeftOut(leftOut: AnkiPicturesLeftOut | undefined, t: T): string | null {
   if (!leftOut) return null;
-  const pictures = (number: number) => t(number === 1 ? "anki.pictureOne" : "anki.pictureOther", { count: number.toLocaleString("en-US") });
+  const pictures = (number: number) => t(number === 1 ? "anki.pictureOne" : "anki.pictureOther", { count: number.toLocaleString(locale()) });
   const reasons = [
     leftOut.missing > 0 &&
       t("anki.picturesMissing", { pictures: pictures(leftOut.missing) }),
@@ -273,40 +273,40 @@ function AnkiPreview({
       {skipped && <p className="field-hint">{skipped}</p>}
       {(file.cardPictures ?? 0) > 0 && (
         <p className="field-hint">
-          {t(file.cardPictures === 1 ? "anki.picturesIncludedOne" : "anki.picturesIncludedOther", { count: file.cardPictures.toLocaleString("en-US") })}
+          {t(file.cardPictures === 1 ? "anki.picturesIncludedOne" : "anki.picturesIncludedOther", { count: file.cardPictures.toLocaleString(locale()) })}
         </p>
       )}
       {picturesSkipped && <p className="field-hint">{picturesSkipped}</p>}
       {(file.tags ?? 0) > 0 && (
         <p className="field-hint">
-          {t((file.tags ?? 0) === 1 ? "anki.tagsOne" : "anki.tagsOther", { count: (file.tags ?? 0).toLocaleString("en-US") })}
+          {t((file.tags ?? 0) === 1 ? "anki.tagsOne" : "anki.tagsOther", { count: (file.tags ?? 0).toLocaleString(locale()) })}
         </p>
       )}
       {(file.tagsLeftOut ?? 0) > 0 && (
         <p className="field-hint">
-          {t((file.tagsLeftOut ?? 0) === 1 ? "anki.tagsLeftOutOne" : "anki.tagsLeftOutOther", { count: (file.tagsLeftOut ?? 0).toLocaleString("en-US") })}
+          {t((file.tagsLeftOut ?? 0) === 1 ? "anki.tagsLeftOutOne" : "anki.tagsLeftOutOther", { count: (file.tagsLeftOut ?? 0).toLocaleString(locale()) })}
         </p>
       )}
       {file.mediaRemoved > 0 && (
         <p className="field-hint">
-          {t(file.mediaRemoved === 1 ? "anki.mediaRemovedOne" : "anki.mediaRemovedOther", { count: file.mediaRemoved.toLocaleString("en-US") })}
+          {t(file.mediaRemoved === 1 ? "anki.mediaRemovedOne" : "anki.mediaRemovedOther", { count: file.mediaRemoved.toLocaleString(locale()) })}
         </p>
       )}
       {file.extraRemoved > 0 && (
         <p className="field-hint">
-          {t(file.extraRemoved === 1 ? "anki.extraRemovedOne" : "anki.extraRemovedOther", { count: file.extraRemoved.toLocaleString("en-US") })}
+          {t(file.extraRemoved === 1 ? "anki.extraRemovedOne" : "anki.extraRemovedOther", { count: file.extraRemoved.toLocaleString(locale()) })}
         </p>
       )}
       {(file.occlusions ?? 0) > 0 && (
         <p className="field-hint">
-          {t(file.occlusions === 1 ? "anki.occlusionsOne" : "anki.occlusionsOther", { count: file.occlusions.toLocaleString("en-US") })}
+          {t(file.occlusions === 1 ? "anki.occlusionsOne" : "anki.occlusionsOther", { count: file.occlusions.toLocaleString(locale()) })}
           {(file.occlusionApproximated ?? 0) > 0 &&
-            t("anki.approximated", { count: file.occlusionApproximated.toLocaleString("en-US") })}
+            t("anki.approximated", { count: file.occlusionApproximated.toLocaleString(locale()) })}
         </p>
       )}
       {file.reviewed > 0 && (
         <p className="field-hint">
-          {t(file.reviewed === 1 ? "anki.reviewedOne" : "anki.reviewedOther", { count: file.reviewed.toLocaleString("en-US") })}
+          {t(file.reviewed === 1 ? "anki.reviewedOne" : "anki.reviewedOther", { count: file.reviewed.toLocaleString(locale()) })}
         </p>
       )}
       {reversible > 0 && (
@@ -320,7 +320,7 @@ function AnkiPreview({
             }}
           />
           <span>
-            {t(reversible === 1 ? "anki.reversedOne" : "anki.reversedOther", { count: reversible.toLocaleString("en-US") })}
+            {t(reversible === 1 ? "anki.reversedOne" : "anki.reversedOther", { count: reversible.toLocaleString(locale()) })}
           </span>
         </label>
       )}
@@ -342,7 +342,7 @@ function AnkiPreview({
                 <tr key={deck.ankiName + deck.name}>
                   <td className="csv-cell">{deck.ankiName}</td>
                   <td className="csv-cell">{deck.name}</td>
-                  <td>{(deck.cards + (bothDirections ? deck.reversible : 0)).toLocaleString("en-US")}</td>
+                  <td>{(deck.cards + (bothDirections ? deck.reversible : 0)).toLocaleString(locale())}</td>
                   <td className="csv-cell">{deck.examples[0]?.front ?? ""}</td>
                 </tr>
               ))}

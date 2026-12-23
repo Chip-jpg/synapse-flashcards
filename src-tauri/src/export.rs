@@ -402,7 +402,7 @@ mod tests {
     fn entry_names(archive: &Path) -> Vec<String> {
         let mut zip = zip::ZipArchive::new(File::open(archive).unwrap()).unwrap();
         (0..zip.len())
-            .map(|i| zip.by_index(i).unwrap().name().to_string())
+            .map(|i| zip.by_index(i).unwrap().name().unwrap().to_string())
             .collect()
     }
 
@@ -1077,6 +1077,55 @@ mod tests {
                 .collect();
             left.sort();
             assert_eq!(left, vec!["assets", "backup.zip", "synapse.sqlite"]);
+
+            pool.close().await;
+            let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+
+    /// The layout of a backup, so that an upgrade of the zip library can't
+    /// quietly change what is written: fixed compression per entry, the zip
+    /// zero date, no extra fields and no comment. Restoring checks that the
+    /// archive starts at byte 0 and has no zip64 records.
+    #[test]
+    fn a_backup_is_a_plain_zip_with_fixed_methods_and_no_timestamps() {
+        tauri::async_runtime::block_on(async {
+            let dir = scratch("export-layout");
+            let pool = populated(&dir).await;
+            let store = store_of(&pool).await;
+            let kept = crate::assets::add_picture(&pool, &store, &png(22), at(NOW))
+                .await
+                .unwrap();
+
+            let archive = dir.join("backup.zip");
+            write_package(&pool, &store, &archive, at(NOW), APP_VERSION)
+                .await
+                .unwrap();
+
+            let mut zip = zip::ZipArchive::new(File::open(&archive).unwrap()).unwrap();
+            assert_eq!(zip.offset(), 0);
+            assert!(zip.comment().is_empty());
+            let mut methods = Vec::new();
+            for index in 0..zip.len() {
+                let entry = zip.by_index_raw(index).unwrap();
+                assert_eq!(entry.last_modified(), Some(zip::DateTime::default()));
+                assert_eq!(entry.extra_data().unwrap_or_default(), [0u8; 0]);
+                methods.push((
+                    String::from_utf8_lossy(entry.name_raw()).into_owned(),
+                    entry.compression(),
+                ));
+            }
+            assert_eq!(
+                methods,
+                vec![
+                    (MANIFEST_ENTRY.to_string(), zip::CompressionMethod::Deflated),
+                    (DATABASE_ENTRY.to_string(), zip::CompressionMethod::Deflated),
+                    (
+                        format!("{ASSETS_FOLDER}{}", kept.sha256),
+                        zip::CompressionMethod::Stored
+                    ),
+                ]
+            );
 
             pool.close().await;
             let _ = std::fs::remove_dir_all(&dir);

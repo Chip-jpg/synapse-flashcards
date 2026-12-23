@@ -11,17 +11,17 @@ import {
 } from "./api";
 import { SelectField } from "./forms";
 import { DeckIcon, DownloadIcon, UploadIcon } from "./icons";
-import { useT } from "./i18n";
+import { useT, locale } from "./i18n";
 import { useUnsavedChanges } from "./unsaved";
 
 type T = ReturnType<typeof useT>["t"];
 
 function cardCount(count: number, t: T): string {
-  return t(count === 1 ? "common.cardOne" : "common.cardOther", { count: count.toLocaleString("en-US") });
+  return t(count === 1 ? "common.cardOne" : "common.cardOther", { count: count.toLocaleString(locale()) });
 }
 
 function rowCount(count: number, t: T): string {
-  return t(count === 1 ? "csv.rowOne" : "csv.rowOther", { count: count.toLocaleString("en-US") });
+  return t(count === 1 ? "csv.rowOne" : "csv.rowOther", { count: count.toLocaleString(locale()) });
 }
 
 /**
@@ -358,7 +358,7 @@ function CardsPreview({
   });
   const counts = [
     t("csv.readyCount", { cards: cardCount(file.rows.length - problems - duplicates, t) }),
-    duplicates > 0 && t("csv.duplicateCount", { count: duplicates.toLocaleString("en-US") }),
+    duplicates > 0 && t("csv.duplicateCount", { count: duplicates.toLocaleString(locale()) }),
     problems > 0 && t("csv.problemCount", { rows: rowCount(problems, t) }),
   ]
     .filter(Boolean)
