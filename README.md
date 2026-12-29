@@ -150,6 +150,22 @@ release builds always use the OS data directory (`%APPDATA%\synapse` on Windows,
 Synapse never deletes or resets its own database; there is no in-app "reset everything". The only
 thing that replaces it is *Import data*, and only after you confirm.
 
+### Uninstalling on Windows
+
+Your study data stays in `%APPDATA%\synapse` when you uninstall, so installing Synapse again finds
+it. To remove it too, tick *Delete the application data* in the uninstaller of the `-setup.exe`
+version (v0.11.1 and older left the folder behind even then). **There is no undo: export a backup
+first if you might want your notes and history back.**
+
+- Only what Synapse itself writes there is deleted. Anything else you put in the folder stays, and
+  so does whatever a link in it points to.
+- Updating never deletes it: not a silent or passive update, and not the uninstall a newer installer
+  offers to run first, even with the box ticked. The same goes for uninstalling from inside the
+  installer, so to remove your data uninstall from Windows' own list of apps.
+- If you tick the box and the folder is still there afterwards, the uninstaller says so.
+- The `.msi` version has no such box and never touches the folder. Delete it yourself after
+  uninstalling.
+
 ## Using it
 
 **Find your way around.** The sidebar has nine places: the **Study Desk** (your decks, with the
@@ -639,7 +655,7 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   preview of a backup's contents beyond its file name and export time. A restore that's interrupted
   (the process killed mid-swap) can leave a rollback copy in Synapse's data folder
   (`import-workspace/rollback.sqlite`, later renamed `rollback-kept-<time>.sqlite`); these are never
-  deleted automatically.
+  deleted automatically, except with everything else when you uninstall and ask for it.
 - **Kept files only grow.** Files are never removed, even when what used them is deleted, and a
   restore leaves files only the replaced data used in the `assets` folder, unused (they take space,
   nothing else). Kept files are limited to 64 MiB each (20 MiB for a picture) and 2 GiB and 60,000
