@@ -514,7 +514,8 @@ text only and still offline.
   shown as text and never opened. Pictures are left out, and Synapse says how many; nothing is loaded
   from the web. The title is the page's own, else its first heading, else the file name. The file's
   declared character set is used when it's UTF-8 or Latin-1 (other sets are read as text would be).
-  The same 50 MB and 100,000-character limits apply, and the file is kept as a text source.
+  A page can be up to 10 MB, the 100,000-character limit applies too, and the file is kept as a text
+  source.
 
 Not offered: YouTube transcripts and clipping a page from its address, which need network access.
 Synapse has none; save the page or the transcript as a file first.

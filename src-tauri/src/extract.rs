@@ -43,6 +43,11 @@ use crate::notes::NOTE_TITLE_MAX_CHARS;
 /// than a note can hold anyway; the limit keeps reading quick.
 pub const IMPORT_MAX_BYTES: u64 = 50 * 1024 * 1024;
 
+/// The largest saved web page (`.html`) that can be imported. Unlike the other
+/// kinds, every byte of it is read as text here in the app, with no way to
+/// stop it. Pages with their pictures inside are often a few MB.
+pub const HTML_MAX_BYTES: u64 = 10 * 1024 * 1024;
+
 /// How long the PDF helper may take before it's stopped.
 pub const PDF_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -130,6 +135,8 @@ pub enum ExtractError {
     Unsupported,
     /// Larger than [`IMPORT_MAX_BYTES`].
     TooLarge,
+    /// A saved web page larger than [`HTML_MAX_BYTES`].
+    PageTooLarge,
     /// The file couldn't be read from disk.
     Unreadable(DbError),
     /// The file isn't a readable file of its kind: damaged, misnamed, or (for
@@ -175,6 +182,9 @@ pub fn read_document(path: &Path, helper: &Path) -> Result<Document, ExtractErro
         .len();
     if size > IMPORT_MAX_BYTES {
         return Err(ExtractError::TooLarge);
+    }
+    if kind == FileKind::Html && size > HTML_MAX_BYTES {
+        return Err(ExtractError::PageTooLarge);
     }
     let bytes = std::fs::read(path).map_err(|err| ExtractError::Unreadable(err.into()))?;
     let file_title = path
@@ -1208,8 +1218,19 @@ mod tests {
         let file = std::fs::File::create(&path).unwrap();
         file.set_len(IMPORT_MAX_BYTES + 1).unwrap();
         let result = read_file(&path, Path::new("no-helper"));
+        // A saved web page has a lower limit, whatever the case of its name.
+        let page_path = folder.join("big.HTM");
+        let mut page = b"<p>Text</p>".to_vec();
+        page.resize(HTML_MAX_BYTES as usize, b' ');
+        std::fs::write(&page_path, &page).unwrap();
+        let page_at_limit = read_file(&page_path, Path::new("no-helper"));
+        page.push(b' ');
+        std::fs::write(&page_path, &page).unwrap();
+        let page_over_limit = read_file(&page_path, Path::new("no-helper"));
         std::fs::remove_dir_all(&folder).unwrap();
         assert!(matches!(result, Err(ExtractError::TooLarge)));
+        assert_eq!(page_at_limit.unwrap().body, "Text");
+        assert!(matches!(page_over_limit, Err(ExtractError::PageTooLarge)));
     }
 
     #[test]
