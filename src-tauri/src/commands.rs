@@ -4325,7 +4325,8 @@ pub async fn save_source_copy(
 /// kind of file, by `{ sourceId }`. The kept file has no name of its own, so
 /// a copy under the original name goes to a Synapse folder in the system's
 /// temporary folder first; the kept file itself is never handed out. On
-/// Windows the copy is marked as from the internet before it's opened.
+/// Windows the copy is marked as from the internet before it's opened. The
+/// folder is emptied when Synapse starts and closes (`copies::remove_opened`).
 #[tauri::command]
 pub async fn open_source_original(
     app: AppHandle,
@@ -4335,9 +4336,7 @@ pub async fn open_source_original(
     use tauri_plugin_opener::OpenerExt;
     const NOT_OPENED: &str = "Synapse couldn't open the original.";
     let (source, bytes) = source_original(&app, &database, source_id).await?;
-    let folder = std::env::temp_dir()
-        .join("synapse-originals")
-        .join(&source.asset.sha256[..16]);
+    let folder = copies::opened_folder().join(&source.asset.sha256[..16]);
     let path = folder.join(sources::copy_file_name(&source));
     std::fs::create_dir_all(&folder)
         .map_err(OpenCopyError::Write)

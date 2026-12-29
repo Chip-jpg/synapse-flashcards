@@ -387,8 +387,11 @@ size, and date), newest first, with deleted ones underneath and *Restore*. *Add 
 without writing a note. Opening one shows its text a page (or slide) at a time, with previous, next
 and a page to jump to, and the notes written from it. *Make a note* starts a note from its text;
 *Open original* opens a copy in your computer's own program for that kind of file (the kept file is
-never handed out, only a copy in a temporary folder); *Save a copy* saves it where you choose. On
-Windows both copies are marked as from the internet, so Office may open them in Protected View.
+never handed out, only a copy in a temporary folder); *Save a copy* saves it where you choose. The
+copies *Open original* made are removed when Synapse closes and when it next starts, with any
+changes saved in them. One opened in the last minute, or on Windows still open in another program,
+is left for the next time. On Windows both copies are marked as from the internet, so Office may
+open them in Protected View.
 *Rename* changes its title; *Delete* asks first, keeps the file and pages, and can be undone with
 *Restore*. A note written from a source says so under its title and links back to it, or says the
 source was deleted. Suggested cards and quiz questions from such a note show "From page 7 of …"

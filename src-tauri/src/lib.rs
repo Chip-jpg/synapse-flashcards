@@ -71,6 +71,9 @@ pub fn run() {
             if let Ok(store) = db::Database::asset_store(app.handle()) {
                 store.remove_partials();
             }
+            // Copies *Open original* opened that were in use when Synapse
+            // last closed. Before anything can open another.
+            copies::remove_opened();
             Ok(())
         })
         // Kept pictures and PDFs, by hash, for the webview (`assets::respond`).
@@ -196,6 +199,11 @@ pub fn run() {
             commands::get_exam_plan,
             commands::get_study_calendar
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                copies::remove_opened();
+            }
+        });
 }
