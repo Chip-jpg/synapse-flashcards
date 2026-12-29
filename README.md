@@ -387,7 +387,8 @@ size, and date), newest first, with deleted ones underneath and *Restore*. *Add 
 without writing a note. Opening one shows its text a page (or slide) at a time, with previous, next
 and a page to jump to, and the notes written from it. *Make a note* starts a note from its text;
 *Open original* opens a copy in your computer's own program for that kind of file (the kept file is
-never handed out, only a copy in a temporary folder); *Save a copy* saves it where you choose;
+never handed out, only a copy in a temporary folder); *Save a copy* saves it where you choose. On
+Windows both copies are marked as from the internet, so Office may open them in Protected View.
 *Rename* changes its title; *Delete* asks first, keeps the file and pages, and can be undone with
 *Restore*. A note written from a source says so under its title and links back to it, or says the
 source was deleted. Suggested cards and quiz questions from such a note show "From page 7 of …"
@@ -795,6 +796,7 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   - `sources.rs` — imported documents kept as sources, with the text of each page; the notes
     written from each (saved with their link in one transaction); finding a quote on its pages;
     and copies of the original to open or save.
+  - `copies.rs` — writing those copies, marked on Windows as from the internet.
   - `ocr.rs` — the built-in text recognition engine: reading a picture, finding and decoding the
     scanned picture on a PDF page, and the helper process (Synapse started with
     `--recognise-text`) that does both. `tests/ocr_helper.rs` runs the real binary as the helper.

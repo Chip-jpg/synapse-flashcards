@@ -20,6 +20,7 @@ use crate::assets::{self, Asset, AssetError, AssetStore};
 use crate::authoring::{self, ArchivedDeck, AuthoringError, CardText, DeckDetail, InvalidInput};
 use crate::cards_csv::{self, CardsImported, CsvCard, CsvError, Delimiter, Duplicate, RowProblem};
 use crate::cloze::{self, ClozeChanges, RestoreBlock};
+use crate::copies::{self, OpenCopyError};
 use crate::db::Database;
 use crate::exams;
 use crate::export::{self, ExportError};
@@ -4268,7 +4269,9 @@ async fn source_original(
 
 /// Saves a copy of a source's original file where the user chooses, by
 /// `{ sourceId }`. Opens the OS "save as" dialog; closing it returns
-/// `{ status: "cancelled" }` and writes nothing. Returns [`ExportOutcome`].
+/// `{ status: "cancelled" }` and writes nothing. On Windows the copy is marked
+/// as from the internet, where the folder can hold the mark. Returns
+/// [`ExportOutcome`].
 #[tauri::command]
 pub async fn save_source_copy(
     app: AppHandle,
@@ -4307,7 +4310,7 @@ pub async fn save_source_copy(
             "That's Synapse's own data file. Choose another name.",
         ));
     }
-    std::fs::write(&destination, &bytes).map_err(|err| {
+    copies::write_saved(&destination, &bytes).map_err(|err| {
         eprintln!("[synapse] writing a source copy failed: {err}");
         CommandError::failed("Synapse couldn't save the copy there. Try another folder.")
     })?;
@@ -4321,7 +4324,8 @@ pub async fn save_source_copy(
 /// Opens a source's original file in the program the computer uses for that
 /// kind of file, by `{ sourceId }`. The kept file has no name of its own, so
 /// a copy under the original name goes to a Synapse folder in the system's
-/// temporary folder first; the kept file itself is never handed out.
+/// temporary folder first; the kept file itself is never handed out. On
+/// Windows the copy is marked as from the internet before it's opened.
 #[tauri::command]
 pub async fn open_source_original(
     app: AppHandle,
@@ -4336,10 +4340,20 @@ pub async fn open_source_original(
         .join(&source.asset.sha256[..16]);
     let path = folder.join(sources::copy_file_name(&source));
     std::fs::create_dir_all(&folder)
-        .and_then(|()| std::fs::write(&path, &bytes))
-        .map_err(|err| {
-            eprintln!("[synapse] writing a copy to open failed: {err}");
-            CommandError::failed(NOT_OPENED)
+        .map_err(OpenCopyError::Write)
+        .and_then(|()| copies::write_to_open(&path, &bytes))
+        .map_err(|err| match err {
+            OpenCopyError::Write(err) => {
+                eprintln!("[synapse] writing a copy to open failed: {err}");
+                CommandError::failed(NOT_OPENED)
+            }
+            OpenCopyError::Mark(err) => {
+                eprintln!("[synapse] marking a copy to open failed: {err}");
+                CommandError::failed(
+                    "Synapse couldn't mark the copy as from the internet, so it wasn't opened. \
+                     Save a copy instead, and open that.",
+                )
+            }
         })?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
