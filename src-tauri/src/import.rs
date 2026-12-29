@@ -2135,6 +2135,87 @@ mod tests {
         });
     }
 
+    /// The largest manifest under the size limit made by nesting `1` in
+    /// `layer` again and again.
+    fn nested_manifest(layer: impl Fn(&str) -> String) -> Vec<u8> {
+        let mut nested = "1".to_string();
+        loop {
+            let deeper = layer(&nested);
+            if deeper.len() as u64 > MAX_MANIFEST_BYTES {
+                return nested.into_bytes();
+            }
+            nested = deeper;
+        }
+    }
+
+    /// `json` as text under serde_json's private raw value key. With its
+    /// `raw_value` feature, which Tauri turns on, that text is parsed too.
+    /// `\u` escapes keep each layer from doubling the ones inside it.
+    fn as_raw_value(json: &str) -> String {
+        let text = json.replace('\\', "\\u005c").replace('"', "\\u0022");
+        format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#)
+    }
+
+    #[test]
+    fn a_deeply_nested_manifest_is_refused_without_overflowing_the_stack() {
+        // Without the feature the raw value cases would prove nothing.
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&as_raw_value("[1]")).unwrap(),
+            serde_json::json!([1]),
+            "serde_json's raw_value feature is off"
+        );
+
+        let manifests = [
+            ("arrays", nested_manifest(|json| format!("[{json}]"))),
+            (
+                "objects",
+                nested_manifest(|json| format!(r#"{{"a":{json}}}"#)),
+            ),
+            // RUSTSEC-2026-0650: before serde_json 1.0.157 each raw value
+            // started counting its depth from zero again.
+            (
+                "raw values in arrays",
+                nested_manifest(|json| {
+                    as_raw_value(&format!("{}{json}{}", "[".repeat(120), "]".repeat(120)))
+                }),
+            ),
+            (
+                "raw values in objects",
+                nested_manifest(|json| {
+                    as_raw_value(&format!(
+                        "{}{json}{}",
+                        r#"{"a":"#.repeat(60),
+                        "}".repeat(60)
+                    ))
+                }),
+            ),
+        ];
+
+        // The stack Tokio gives the threads that check a backup in the app.
+        // An overflow can't be caught: it would end the whole test run.
+        std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(move || {
+                tauri::async_runtime::block_on(async {
+                    let dir = scratch("import-nested-manifest");
+                    let archive = dir.join("backup.zip");
+                    let workspace = dir.join("import-workspace");
+                    for (name, manifest) in &manifests {
+                        assert!(manifest.len() > 60_000, "{name}: {}", manifest.len());
+                        let bytes = zip_of(&[(MANIFEST_ENTRY, manifest), (DATABASE_ENTRY, b"")]);
+                        std::fs::write(&archive, bytes).unwrap();
+                        let result = stage_package(&archive, &workspace).await;
+                        assert_eq!(describe(&result), "damaged", "{name}: {result:?}");
+                        assert!(!workspace.exists(), "{name}: the workspace was left behind");
+                    }
+                    let _ = std::fs::remove_dir_all(&dir);
+                });
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
     #[test]
     fn oversized_entries_are_refused() {
         tauri::async_runtime::block_on(async {
