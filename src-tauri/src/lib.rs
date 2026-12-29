@@ -6,6 +6,7 @@ mod authoring;
 mod cards_csv;
 mod cloze;
 mod commands;
+mod copies;
 mod db;
 mod exams;
 mod export;
