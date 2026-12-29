@@ -17,7 +17,7 @@
 //!   out and counted.
 //! - Entities are decoded and white space collapsed as a browser would.
 
-use crate::anki::{parse_entity, parse_tag};
+use crate::anki::{parse_entity, TagReader};
 
 /// Elements whose content is not text; the tokenizer drops it unread, so a `<`
 /// in a script can't be taken for a tag.
@@ -49,6 +49,17 @@ const BLOCKS: &[&str] = &[
     "body",
     "caption",
 ];
+
+/// How far after its `&` the `;` of an entity in [`LETTERS`] is looked for.
+const LETTER_ENTITY_MAX_BYTES: usize = 10;
+/// Quotes and lists nested deeper than this are written as if at this depth,
+/// and only the innermost this many open links are kept. A note is only
+/// formatted 32 levels deep (`markdown.ts`), and on a broken page that never
+/// closes them each line would otherwise be longer than the last.
+const NESTING_MAX: usize = 32;
+/// The most empty cells added to a page's tables to make rows as wide as the
+/// widest: far more than fit in a note, but a bound on a broken page.
+const PADDING_CELLS_MAX: usize = 100_000;
 
 /// What a page gave.
 #[derive(Debug, PartialEq)]
@@ -113,6 +124,7 @@ enum Tok {
 /// Splits `html` into text (entities decoded, comments gone) and tags.
 fn tokenize(html: &str) -> Vec<Tok> {
     let lower = html.to_ascii_lowercase();
+    let mut tags = TagReader::new(html);
     let mut tokens = Vec::new();
     let mut text = String::new();
     let mut index = 0;
@@ -127,7 +139,7 @@ fn tokenize(html: &str) -> Vec<Tok> {
             continue;
         }
         if rest.starts_with('<') {
-            if let Some((len, name, closing)) = parse_tag(rest) {
+            if let Some((len, name, closing)) = tags.tag_at(index) {
                 if !text.is_empty() {
                     tokens.push(Tok::Text(std::mem::take(&mut text)));
                 }
@@ -229,7 +241,9 @@ const LETTERS: &[(&str, char)] = &[
 /// The character an entity at the start of `text` (which starts with `&`)
 /// stands for, and its length.
 fn entity(text: &str) -> Option<(char, usize)> {
-    if let Some(end) = text.find(';').filter(|end| *end <= 10) {
+    // Only the next few bytes: a page may have many `&` and no `;`.
+    let mut near = text.bytes().take(LETTER_ENTITY_MAX_BYTES + 1);
+    if let Some(end) = near.position(|byte| byte == b';') {
         let name = &text[1..end];
         if let Some((_, ch)) = LETTERS.iter().find(|(known, _)| *known == name) {
             return Some((*ch, end + 1));
@@ -471,6 +485,8 @@ struct Render {
     links: Vec<(String, usize)>,
     table: Option<Table>,
     table_depth: usize,
+    /// Empty cells added so far to rows narrower than their table.
+    padding: usize,
     in_cell: bool,
     images: usize,
 }
@@ -566,7 +582,7 @@ impl Render {
                 .join("\n")
         };
         if self.quote > 0 {
-            let quote = "> ".repeat(self.quote);
+            let quote = "> ".repeat(self.quote.min(NESTING_MAX));
             text = text
                 .lines()
                 .map(|line| format!("{quote}{line}"))
@@ -598,6 +614,9 @@ impl Render {
             }
             "a" => {
                 let href = attr(raw, "href").unwrap_or_default();
+                if self.links.len() == NESTING_MAX {
+                    self.links.remove(0);
+                }
                 self.links.push((href, self.line.len()));
             }
             "code" | "kbd" | "samp" => {
@@ -640,7 +659,7 @@ impl Render {
                     } else {
                         "- ".to_string()
                     };
-                    let indent = "   ".repeat(depth - 1);
+                    let indent = "   ".repeat((depth - 1).min(NESTING_MAX));
                     self.cont = " ".repeat(indent.len() + marker.len());
                     self.marker = Some(format!("{indent}{marker}"));
                 }
@@ -793,7 +812,7 @@ impl Render {
     }
 
     /// Writes the table just closed as a pipe table, every row padded to the
-    /// widest, the first row as the header.
+    /// widest (up to [`PADDING_CELLS_MAX`]), the first row as the header.
     fn close_table(&mut self) {
         let Some(mut table) = self.table.take() else {
             return;
@@ -807,19 +826,22 @@ impl Render {
         if columns == 0 {
             return;
         }
-        let write = |row: &[String]| -> String {
+        let write = |row: &[String], width: usize| -> String {
             let mut cells: Vec<&str> = row.iter().map(String::as_str).collect();
-            while cells.len() < columns {
-                cells.push("");
-            }
+            cells.resize(width, "");
             format!("| {} |", cells.join(" | "))
         };
         let mut lines = vec![
-            write(&table.rows[0]),
+            write(&table.rows[0], columns),
             format!("|{}|", " --- |".repeat(columns).trim_end_matches('|')),
         ];
         for row in &table.rows[1..] {
-            lines.push(write(row));
+            let missing = columns - row.len();
+            let fits = self.padding + missing <= PADDING_CELLS_MAX;
+            if fits {
+                self.padding += missing;
+            }
+            lines.push(write(row, if fits { columns } else { row.len() }));
         }
         self.emit(&lines.join("\n"), false);
     }
@@ -846,6 +868,78 @@ mod tests {
 
     fn page(bytes: &[u8]) -> Page {
         read(std::str::from_utf8(bytes).unwrap())
+    }
+
+    /// `read(html)`, failing the test instead of hanging it if that takes
+    /// minutes. It takes well under a second; time that grew with the square
+    /// of the size would be far past the limit on any computer.
+    fn read_in_time(html: String) -> Page {
+        let (done, page) = std::sync::mpsc::channel();
+        std::thread::spawn(move || done.send(read(&html)));
+        page.recv_timeout(std::time::Duration::from_secs(60))
+            .expect("reading a broken page took over a minute")
+    }
+
+    #[test]
+    fn a_broken_page_is_read_in_time_proportional_to_its_size() {
+        const SIZE: usize = 3_000_000;
+        for (unit, body) in [
+            // Tags never closed, with and without a quote left open.
+            ("<a ", "<a <a <a "),
+            ("<a \"", "<a \"<a \"<a \""),
+            ("</a '> ", ""),
+            // `&` that never ends in a `;`.
+            ("&", "&&&"),
+            ("&amp ", "&amp &amp "),
+        ] {
+            let page = read_in_time(unit.repeat(SIZE / unit.len()));
+            assert!(page.body.starts_with(body), "{unit}: {:.50}", page.body);
+        }
+    }
+
+    #[test]
+    fn elements_never_closed_do_not_make_the_text_grow_out_of_hand() {
+        const SIZE: usize = 1_000_000;
+        let nested = |unit: &str| unit.repeat(SIZE / unit.len());
+        for html in [
+            nested("<blockquote>x"),
+            nested("<ul><li>x"),
+            // Many links open at once, then all closed.
+            format!("{}x{}", nested("<a href=y>"), nested("</a>")),
+            // A very wide row, then many short ones.
+            format!("<table><tr>{}{}", nested("<td>"), nested("<tr><td>x")),
+        ] {
+            let start = html[..20].to_string();
+            let body = read_in_time(html).body;
+            assert!(body.len() < 30 * SIZE, "{start}: {}", body.len());
+        }
+    }
+
+    #[test]
+    fn lists_and_links_nested_as_real_pages_do_are_kept_whole() {
+        let body = read(&format!("{}deep", "<ul><li>".repeat(20))).body;
+        assert_eq!(body, format!("{}- deep", "   ".repeat(19)));
+        // Old pages leave `<a name>` open: links after many of them work.
+        let anchors = "<a name=x>".repeat(100);
+        let body = read(&format!("<p>{anchors}<a href=y>text</a></p>")).body;
+        assert_eq!(body, "[text](y)");
+        // A short row is still made as wide as the table.
+        let body = read("<table><tr><td>a<td>b<td>c<tr><td>d</table>").body;
+        assert_eq!(body, "| a | b | c |\n| --- | --- | --- |\n| d |  |  |");
+    }
+
+    #[test]
+    fn a_long_tag_and_an_unclosed_one_are_told_apart() {
+        // A picture saved inside the page is one tag, however long.
+        let picture = format!(
+            "<img src=\"data:image/png;base64,{}\">",
+            "A".repeat(300_000)
+        );
+        let page = read(&format!(
+            "<p>1 < 2 {picture}two</p><p>three <a href=\"x>end</p>"
+        ));
+        assert_eq!(page.images_left_out, 1);
+        assert_eq!(page.body, "1 < 2 two\n\nthree <a href=\"x>end");
     }
 
     #[test]

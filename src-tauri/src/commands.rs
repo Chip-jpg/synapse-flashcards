@@ -2453,6 +2453,9 @@ fn extract_error(err: ExtractError) -> CommandError {
         ExtractError::TooLarge => {
             CommandError::invalid("That file is too large to import: the limit is 50 MB.")
         }
+        ExtractError::PageTooLarge => CommandError::invalid(
+            "That web page is too large to import: the limit for web pages is 10 MB.",
+        ),
         ExtractError::Unreadable(detail) => {
             eprintln!("[synapse] opening a file to import failed: {detail}");
             CommandError::failed("Synapse couldn't open that file.")
@@ -5760,6 +5763,7 @@ mod tests {
         for (err, kind) in [
             (ExtractError::Unsupported, "invalid"),
             (ExtractError::TooLarge, "invalid"),
+            (ExtractError::PageTooLarge, "invalid"),
             (ExtractError::Unreadable(detail()), "failed"),
             (ExtractError::Damaged(detail()), "invalid"),
             (ExtractError::NoText, "invalid"),
@@ -5774,11 +5778,16 @@ mod tests {
             );
             assert!(value.get("field").is_none());
         }
-        let too_large = serde_json::to_value(extract_error(ExtractError::TooLarge)).unwrap();
-        assert!(too_large["message"]
-            .as_str()
-            .unwrap()
-            .contains(&format!("{} MB", extract::IMPORT_MAX_BYTES / 1024 / 1024)));
+        for (err, limit) in [
+            (ExtractError::TooLarge, extract::IMPORT_MAX_BYTES),
+            (ExtractError::PageTooLarge, extract::HTML_MAX_BYTES),
+        ] {
+            let too_large = serde_json::to_value(extract_error(err)).unwrap();
+            assert!(too_large["message"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("{} MB", limit / 1024 / 1024)));
+        }
     }
 
     #[test]
