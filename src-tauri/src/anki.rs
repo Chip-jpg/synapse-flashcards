@@ -1915,7 +1915,7 @@ const HIDDEN_TAGS: [&str; 3] = ["script", "style", "svg"];
 /// A tag at the start of `text` (which starts with `<`): its length in bytes,
 /// its name in lowercase, and whether it closes (`</p>`). `None` when `<`
 /// doesn't start a tag, so it is text.
-pub(crate) fn parse_tag(text: &str) -> Option<(usize, String, bool)> {
+fn parse_tag(text: &str) -> Option<(usize, String, bool)> {
     let inner = &text[1..];
     let closing = inner.starts_with('/');
     let name_start = usize::from(closing);
@@ -1936,6 +1936,55 @@ pub(crate) fn parse_tag(text: &str) -> Option<(usize, String, bool)> {
         }
     }
     None
+}
+
+/// Reads the tags of one text with [`parse_tag`], in time proportional to its
+/// length whatever is in it. A tag that is never closed is only known to be
+/// one at the end of the text, so a broken page with many of them would be
+/// read to the end again for each. The first time a `<` turns out not to
+/// start a tag, one pass works out which of the others could.
+pub(crate) struct TagReader<'a> {
+    text: &'a str,
+    /// For each byte, whether a tag open there would be closed further on.
+    /// `None` until it's needed.
+    closed: Option<Vec<bool>>,
+}
+
+impl<'a> TagReader<'a> {
+    pub(crate) fn new(text: &'a str) -> Self {
+        TagReader { text, closed: None }
+    }
+
+    /// What [`parse_tag`] gives for the text from `index`, where there is a
+    /// `<`.
+    pub(crate) fn tag_at(&mut self, index: usize) -> Option<(usize, String, bool)> {
+        if self.closed.as_ref().is_some_and(|closed| !closed[index]) {
+            return None;
+        }
+        let tag = parse_tag(&self.text[index..]);
+        if tag.is_none() && self.closed.is_none() {
+            self.closed = Some(closed_further_on(self.text));
+        }
+        tag
+    }
+}
+
+/// For each byte of `text`, whether [`parse_tag`] would find the `>` of a tag
+/// open there: one that isn't inside quotes opened from there on. Worked out
+/// from the end, keeping the answer for being in no quotes, in `"` and in `'`.
+fn closed_further_on(text: &str) -> Vec<bool> {
+    let mut closed = vec![false; text.len()];
+    let (mut unquoted, mut double, mut single) = (false, false, false);
+    for (index, byte) in text.bytes().enumerate().rev() {
+        match byte {
+            b'>' => unquoted = true,
+            b'"' => std::mem::swap(&mut unquoted, &mut double),
+            b'\'' => std::mem::swap(&mut unquoted, &mut single),
+            _ => {}
+        }
+        closed[index] = unquoted;
+    }
+    closed
 }
 
 /// The character an entity at the start of `text` (which starts with `&`)
@@ -2096,6 +2145,7 @@ fn text_and_media(html: &str) -> (String, Media) {
     let mut out = PlainText {
         text: String::new(),
     };
+    let mut tags = TagReader::new(html);
     let mut index = 0;
     while index < html.len() {
         let rest = &html[index..];
@@ -2111,7 +2161,7 @@ fn text_and_media(html: &str) -> (String, Media) {
             continue;
         }
         if rest.starts_with('<') {
-            if let Some((len, name, closing)) = parse_tag(rest) {
+            if let Some((len, name, closing)) = tags.tag_at(index) {
                 index += len;
                 let name = name.as_str();
                 if name == "img" {
@@ -2607,6 +2657,29 @@ mod tests {
             Shape::Other
         );
         assert_eq!(shape(&note_type(false, &fields, &[])), Shape::Other);
+    }
+
+    #[test]
+    fn a_tag_reader_finds_the_tags_parse_tag_finds() {
+        // Every text of up to 7 of these: tags, quotes and `>` in any order.
+        let parts = ["<a ", "</b", "<", ">", "\"", "'", "è"];
+        for length in 0..=7u32 {
+            for mut number in 0..parts.len().pow(length) {
+                let mut text = String::new();
+                for _ in 0..length {
+                    text.push_str(parts[number % parts.len()]);
+                    number /= parts.len();
+                }
+                let mut tags = TagReader::new(&text);
+                for (index, _) in text.match_indices('<') {
+                    assert_eq!(
+                        tags.tag_at(index),
+                        parse_tag(&text[index..]),
+                        "{text:?} at {index}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

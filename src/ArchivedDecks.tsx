@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useT } from "./i18n";
+import { useT, locale } from "./i18n";
 import { getArchivedDecks, toCommandError, unarchiveDeck, type ArchivedDeck } from "./api";
 import { RestoreIcon } from "./icons";
 import { Message, useFocusOnMount } from "./ui";
@@ -169,7 +169,7 @@ function ArchivedDeckItem({
   const openedRef = useRef(false);
   const nameId = `archived-deck-${deck.id}-name`;
   const cards = deck.cardCount;
-  const archivedOn = new Date(deck.archivedAt).toLocaleDateString(undefined, {
+  const archivedOn = new Date(deck.archivedAt).toLocaleDateString(locale(), {
     year: "numeric",
     month: "short",
     day: "numeric",

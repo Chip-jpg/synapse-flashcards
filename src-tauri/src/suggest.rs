@@ -894,8 +894,9 @@ impl Drop for Suggestion<'_> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use std::io::{BufRead, BufReader, Read, Write};
+    use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
     use std::net::TcpListener;
+    use std::sync::mpsc;
     use std::thread::{self, JoinHandle};
 
     /// A stand-in for Ollama on a free local port. Each connection, in turn,
@@ -903,6 +904,17 @@ pub(crate) mod tests {
     /// the connection open for a second without answering). Joining the
     /// handle gives each request received: its first line, then its body.
     pub(crate) fn fake_ollama(replies: Vec<(u16, String)>) -> (String, JoinHandle<Vec<String>>) {
+        fake_ollama_holding(replies, None)
+    }
+
+    /// [`fake_ollama`] for a test that acts while a request is waiting. With
+    /// `held`, each request given status 0 is reported on it once it has
+    /// arrived, and its connection is then held until the client closes it,
+    /// which fails after 30 seconds if the client never does.
+    pub(crate) fn fake_ollama_holding(
+        replies: Vec<(u16, String)>,
+        held: Option<mpsc::Sender<()>>,
+    ) -> (String, JoinHandle<Vec<String>>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = thread::spawn(move || {
@@ -935,7 +947,24 @@ pub(crate) mod tests {
 
                 let mut stream = reader.into_inner();
                 if status == 0 {
-                    thread::sleep(Duration::from_secs(1));
+                    match &held {
+                        None => thread::sleep(Duration::from_secs(1)),
+                        Some(held) => {
+                            held.send(()).unwrap();
+                            stream
+                                .set_read_timeout(Some(Duration::from_secs(30)))
+                                .unwrap();
+                            // A closed or reset connection ends the wait.
+                            let waited = stream.read(&mut [0]);
+                            assert!(
+                                !matches!(&waited, Err(err) if matches!(
+                                    err.kind(),
+                                    ErrorKind::WouldBlock | ErrorKind::TimedOut
+                                )),
+                                "the client never dropped the request"
+                            );
+                        }
+                    }
                     continue;
                 }
                 let location = if status == 307 {

@@ -74,7 +74,8 @@ migrations, validation, scheduling, and every business rule; React only calls ty
 - **Pictures in notes and on cards** — up to 20 pictures under a note, and up to 4 on each side of a
   card, shown in review with the question or the answer.
 - **Cards from notes** — with a note on screen, write a card yourself and add it to one of your
-  decks. The card is an ordinary card; it isn't linked to the note.
+  decks. The card is an ordinary card that remembers its note: after revealing the answer,
+  *Show in note* opens it.
 - **Suggested cards (optional)** — have a model in Ollama, on your own computer, suggest up to ten
   cards from a note, each shown with the passage of the note it comes from. You check, edit, and
   remove them, then save the ones you want into a deck. Nothing is saved until you do, and the
@@ -91,8 +92,7 @@ migrations, validation, scheduling, and every business rule; React only calls ty
   a mnemonic, a simpler explanation, an analogy, or the question asked another way, from the
   card's question and answer only. You can also ask for help on any card after revealing it. It's
   a draft; nothing is saved unless you choose *Add as a note*. On a picture card, a vision model
-  in Ollama sees the picture with the part asked about framed (branch
-  `claude/project-thread-uno5mp`, not yet released).
+  in Ollama sees the picture with the part asked about framed.
 
 Everything works offline. Turning off networking changes nothing: suggestions use Ollama on this
 computer, and the rest of Synapse doesn't need it at all.
@@ -150,10 +150,26 @@ release builds always use the OS data directory (`%APPDATA%\synapse` on Windows,
 Synapse never deletes or resets its own database; there is no in-app "reset everything". The only
 thing that replaces it is *Import data*, and only after you confirm.
 
+### Uninstalling on Windows
+
+Your study data stays in `%APPDATA%\synapse` when you uninstall, so installing Synapse again finds
+it. To remove it too, tick *Delete the application data* in the uninstaller of the `-setup.exe`
+version (v0.11.1 and older left the folder behind even then). **There is no undo: export a backup
+first if you might want your notes and history back.**
+
+- Only what Synapse itself writes there is deleted. Anything else you put in the folder stays, and
+  so does whatever a link in it points to.
+- Updating never deletes it: not a silent or passive update, and not the uninstall a newer installer
+  offers to run first, even with the box ticked. The same goes for uninstalling from inside the
+  installer, so to remove your data uninstall from Windows' own list of apps.
+- If you tick the box and the folder is still there afterwards, the uninstaller says so.
+- The `.msi` version has no such box and never touches the folder. Delete it yourself after
+  uninstalling.
+
 ## Using it
 
-**Find your way around.** The sidebar has nine places: the **Study Desk** (your decks, with the
-first one that has cards due at the top), **Search**, **Tags**, **Notes**, **Sources**,
+**Find your way around.** The sidebar has ten places: the **Study Desk** (your decks, with the
+first one that has cards due at the top), **Search**, **Tags**, **Exams**, **Notes**, **Sources**,
 **Statistics**, **Archived decks**, **Backup & restore**, and **Settings**.
 In a narrow window it becomes a bar across the top. Choose System, Light, or Dark theme under Settings.
 
@@ -262,8 +278,7 @@ or not at all. To bring back only some, tick *Select* on those deleted cards and
 selected*: it asks first, naming how many, and restores them together or not at all (if any was
 changed meanwhile, nothing happens and the screen reloads). A cloze or picture card that can't come
 back yet has no *Select*. With two or more that can come back, *Select all* ticks every one of
-them (choose it again, or *Clear selection*, to untick them); this is on branch
-`claude/project-thread-psq6by`, not yet released. Only one list has a selection at a time:
+them (choose it again, or *Clear selection*, to untick them). Only one list has a selection at a time:
 ticking a deleted card clears the cards selected above, and the other way round, so a single
 selection bar is shown.
 
@@ -293,7 +308,7 @@ Merging moves every active card and note from one tag to the one you choose, all
 or note that already has both just loses the old one, so none gains a tag. Deleted cards and
 notes, and cards in archived decks, can't change, so they keep the old tag and come back with it
 if restored; the screen says how many. Tags below the merged one (`bio::cells` for `bio`) stay as
-they are. On the Study
+they are. An exam on the merged tag moves to the tag you chose. On the Study
 Desk, *Review by tag* reviews the due cards with a tag from every active deck together, each
 showing its deck; ratings are recorded exactly as in a deck's review. Deleting a card or note, or
 archiving its deck, keeps its tags for when it comes back.
@@ -388,12 +403,16 @@ size, and date), newest first, with deleted ones underneath and *Restore*. *Add 
 without writing a note. Opening one shows its text a page (or slide) at a time, with previous, next
 and a page to jump to, and the notes written from it. *Make a note* starts a note from its text;
 *Open original* opens a copy in your computer's own program for that kind of file (the kept file is
-never handed out, only a copy in a temporary folder); *Save a copy* saves it where you choose;
+never handed out, only a copy in a temporary folder); *Save a copy* saves it where you choose. The
+copies *Open original* made are removed when Synapse closes and when it next starts, with any
+changes saved in them. One opened in the last minute, or on Windows still open in another program,
+is left for the next time. On Windows both copies are marked as from the internet, so Office may
+open them in Protected View.
 *Rename* changes its title; *Delete* asks first, keeps the file and pages, and can be undone with
 *Restore*. A note written from a source says so under its title and links back to it, or says the
 source was deleted. Suggested cards and quiz questions from such a note show "From page 7 of …"
 (or the slide) under their quote: it opens that page over the screen with the quote marked, and
-you can move to the pages around it. Cards still don't remember where they came from once saved:
+you can move to the pages around it. A saved card remembers its note, not the page:
 the page link is there while you check the drafts or take the quiz.
 
 *Search sources*, above the list, finds the sources with every word you type in their title or file
@@ -434,8 +453,7 @@ archived ones included, gets " (2)" added), how many cards it brings, and how ma
 out and why. Notes come across when their type has one front and one back, such as Anki's *Basic*,
 *Basic (and reversed card)*, *Basic (optional reversed card)* and *Basic (type in the answer)*, or
 your own types built the same way. A note becomes one card; tick the box to also add the reversed
-card for notes that have one in Anki. *(On branch `claude/project-thread-coyh6l`, not
-yet released.)* When the package was exported with media included, the pictures on a front/back
+card for notes that have one in Anki. When the package was exported with media included, the pictures on a front/back
 note come with its card, on the same side (a reversed card shows them the other way round), up to
 4 a side, each kept once however many cards show it; the preview counts them, and counts the
 pictures left out and why: not in the file or given by a web address, not a PNG, JPEG, GIF or WebP
@@ -514,7 +532,8 @@ text only and still offline.
   shown as text and never opened. Pictures are left out, and Synapse says how many; nothing is loaded
   from the web. The title is the page's own, else its first heading, else the file name. The file's
   declared character set is used when it's UTF-8 or Latin-1 (other sets are read as text would be).
-  The same 50 MB and 100,000-character limits apply, and the file is kept as a text source.
+  A page can be up to 10 MB, the 100,000-character limit applies too, and the file is kept as a text
+  source.
 
 Not offered: YouTube transcripts and clipping a page from its address, which need network access.
 Synapse has none; save the page or the transcript as a file first.
@@ -546,7 +565,8 @@ cards you wrote from it, and a note is never removed from the database.
 **Write a card from a note.** Open a note → *Create card from note*. The note stays visible while you
 choose one of your own active decks and type the front and back yourself; nothing is filled in for
 you. The card is checked exactly like one added on the deck screen, is due straight away, and isn't
-linked to the note — editing the note later never changes the card. After saving, *Open <deck>* takes
+changed by the note — editing the note later never changes the card, which only remembers
+which note it came from (*Show in note*, once the answer is revealed). After saving, *Open <deck>* takes
 you to the deck the card went into.
 
 **Have cards suggested from a note.** This needs [Ollama](https://ollama.com) installed and running
@@ -623,7 +643,7 @@ note* saves it as an ordinary note, with the card under it. Rating the card neve
 rating closes the help, stopping it if it's still being written. Without Ollama, reviewing works
 exactly as before.
 
-On a picture card (branch `claude/project-thread-uno5mp`, not yet released), only Ollama's models
+On a picture card, only Ollama's models
 that can see pictures are offered, since the answer is in the picture: the model is shown the
 picture with the part the card asks about framed in red, the card's header and that part's label.
 If Ollama has no such model, Synapse says so rather than offering a model that can't see. Vision
@@ -639,7 +659,7 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   preview of a backup's contents beyond its file name and export time. A restore that's interrupted
   (the process killed mid-swap) can leave a rollback copy in Synapse's data folder
   (`import-workspace/rollback.sqlite`, later renamed `rollback-kept-<time>.sqlite`); these are never
-  deleted automatically.
+  deleted automatically, except with everything else when you uninstall and ask for it.
 - **Kept files only grow.** Files are never removed, even when what used them is deleted, and a
   restore leaves files only the replaced data used in the `assets` folder, unused (they take space,
   nothing else). Kept files are limited to 64 MiB each (20 MiB for a picture) and 2 GiB and 60,000
@@ -657,12 +677,12 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   to a different deck on the way back.
 - **Notes are plain text.** Markdown is shown formatted when you read a note, but there's no
   formatting toolbar or live preview while editing, no reference-style links, footnotes or maths, and
-  links can't be opened from a note. No attachments, audio, web clips, or folders. Search
+  links can't be opened from a note. No attachments, audio, clipping from a web address, or folders. Search
   is exact text only (no fuzzy matching, no search inside deleted notes) and has no index, so each
   search reads every note.
   Importing a file makes a note from its text only: layout and images are left out of the note (the
-  original is kept under *Sources*). Scanned pages are read by text recognition, which knows no
-  accents and reads handwriting poorly. *Search sources* matches the start of words only (no fuzzy
+  original is kept under *Sources*). Scanned pages are read by text recognition, which restores only
+  some Italian accents and reads handwriting poorly. *Search sources* matches the start of words only (no fuzzy
   or meaning-based matching, words on two different pages don't match together) and has no index:
   each search reads every page of every source, so it slows down with very many long documents.
   *Search* in the sidebar doesn't look in sources, and recognised text isn't searched there.
@@ -692,7 +712,7 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   which keep the old tag.
 - **Statistics are counts, not scores.** The Study Desk counts today's reviews and the different
   cards they were for; the *Statistics* screen adds the last 30 days, true retention, cards by
-  state, and a 14-day due forecast. There are no streaks, XP, or mastery percentages. Review
+  state, a 14-day due forecast, study streaks and a 365-day calendar. There are no XP or mastery percentages. Review
   history counts every rating made, including ones of cards deleted or decks archived since; cards
   by state and the forecast count only cards you can study now, and today's forecast also holds
   overdue cards and new cards not yet studied. Retention counts only reviews of cards in the Review
@@ -713,15 +733,14 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   at a time, and from one part of up to 12,000 characters of a longer note, as front/back cards.
   A file is suggested from once it's imported as a note. The number of cards is chosen
   automatically, by design. There's no cloud option, and no way to choose the parts yourself or
-  to suggest from several at once. Synapse doesn't remember which parts you've used. Suggested
-  cards aren't linked to the note, and suggestions aren't kept: once you leave without saving,
+  to suggest from several at once. Synapse doesn't remember which parts you've used. Suggestions aren't kept: once you leave without saving,
   they're gone.
   How good they are depends on the model: small ones often copy the passage as the answer. The
   check that a card comes from your note compares words, so it's loosest for languages written
   without spaces, such as Chinese or Japanese.
 - **Quizzes are a first step too.** Only multiple choice, one note (or one part) at a time, and
-  nothing about a quiz is kept: no scores, no history, and no link between a card added from a
-  missed question and its note. The wrong answers are the model's own and aren't checked against
+  nothing about a quiz is kept: no scores and no history (a card added from a missed question
+  does remember its note). The wrong answers are the model's own and aren't checked against
   the note, so a weak model can write one that is arguably also right; the passage shown after
   each answer is there to settle it.
 - **Frontend tests cover the risky interactions, not every screen.** The Rust core has unit tests
@@ -736,10 +755,12 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
 - **`src/`** — the React UI. `api.ts` is the only file that calls Rust, through typed Tauri
   commands (and the window, to hold it open while something is unsaved). `Shell.tsx` is the
   sidebar and the bar above each screen. The screens are `Dashboard.tsx` (the Study Desk),
-  `DeckDetail.tsx`, `ReviewSession.tsx`, `Notes.tsx`, `Sources.tsx`, `Search.tsx`, `Statistics.tsx`,
+  `DeckDetail.tsx`, `ReviewSession.tsx`, `ExamPlanner.tsx`, `Tags.tsx`, `Notes.tsx`, `Sources.tsx`, `Search.tsx`, `Statistics.tsx`,
   `ArchivedDecks.tsx`, `Backup.tsx`, and `Settings.tsx`;
   `SourcePages.tsx` shows a source's page with a quote marked, and the "From page 7 of …" links;
   `SourceSearch.tsx` is the Sources screen's *Search sources* and its results;
+  `Tutor.tsx` is the AI tutor, `CommandPalette.tsx` is Ctrl+K, and `i18n.tsx` holds the English and
+  Italian text;
   `Occlusion.tsx` draws a picture card's boxes, for the deck screen's form and for review;
   `CardHelp.tsx` is the review screen's *Get help with this card*,
   `SuggestCards.tsx` is the note screen's *Suggest cards*, `Quiz.tsx` its *Quiz me*, and
@@ -795,6 +816,7 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   - `sources.rs` — imported documents kept as sources, with the text of each page; the notes
     written from each (saved with their link in one transaction); finding a quote on its pages;
     and copies of the original to open or save.
+  - `copies.rs` — writing those copies, marked on Windows as from the internet.
   - `ocr.rs` — the built-in text recognition engine: reading a picture, finding and decoding the
     scanned picture on a PDF page, and the helper process (Synapse started with
     `--recognise-text`) that does both. `tests/ocr_helper.rs` runs the real binary as the helper.
@@ -803,7 +825,12 @@ The Sample deck is read-only: you can study it, but not rename, archive, edit it
   - `vision.rs` — reading a picture or a source's pages with a local vision model in Ollama
     (through `suggest.rs`'s client): cleaning and checking its answer, and its agreement with the
     built-in engine.
+  - `exams.rs` — exam dates on a deck or tag, and the daily plan worked out from them.
+  - `tags.rs` — tags on cards and notes.
+  - `transcript.rs` / `webpage.rs` — reading lesson transcripts and saved web pages for import.
+  - `tutor.rs` — the AI tutor's summaries, questions and grading, checked against the note.
+  - `accents.rs` — restoring some Italian accents in recognised text.
   - `export.rs` / `import.rs` — writing a `.zip` backup with every kept file, and checking and
     restoring one (kept files included).
-- **`src-tauri/migrations/`** — forward-only `sqlx` migrations (`0001`–`0020`), embedded in the
+- **`src-tauri/migrations/`** — forward-only `sqlx` migrations (`0001`–`0022`), embedded in the
   binary at compile time.

@@ -1255,4 +1255,59 @@ mod tests {
             );
         });
     }
+
+    /// The uninstaller's hook is not Rust, so nothing else would notice it
+    /// pointing at the wrong folder or losing one of its conditions.
+    #[test]
+    fn the_uninstaller_deletes_only_the_study_data_and_only_when_sure() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(
+            config["bundle"]["windows"]["nsis"]["installerHooks"],
+            "./windows/hooks.nsh"
+        );
+
+        let hooks = include_str!("../windows/hooks.nsh");
+        let lines: Vec<&str> = hooks
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.starts_with(';'))
+            .collect();
+
+        // Every condition, joined by "and", guards the one line that allows it.
+        let allowed = lines
+            .iter()
+            .position(|line| *line == "StrCpy $DeleteStudyData 1")
+            .unwrap();
+        assert_eq!(
+            lines[allowed - 6..allowed],
+            [
+                "${If} $DeleteAppDataCheckboxState = 1",
+                "${AndIf} $UpdateMode <> 1",
+                "${AndIf} $PassiveMode <> 1",
+                "${AndIfNot} ${Silent}",
+                "${AndIf} $R0 == \"~nsu\"",
+                "${AndIf} $R1 == \"$\\\"$INSTDIR\\uninstall.exe$\\\"\"",
+            ]
+        );
+        assert_eq!(hooks.matches("StrCpy $DeleteStudyData 1").count(), 1);
+
+        // What it deletes is what Synapse writes, by the names used here.
+        let folder = format!("$APPDATA\\{DB_FOLDER}");
+        let assets = crate::assets::STORE_FOLDER;
+        for expected in [
+            format!("Delete \"{folder}\\{DB_FILE}\""),
+            format!("Delete \"{folder}\\{DB_FILE}-journal\""),
+            format!("Delete \"{folder}\\{DB_FILE}-wal\""),
+            format!("Delete \"{folder}\\{DB_FILE}-shm\""),
+            format!("!insertmacro DeleteOwnFiles \"{folder}\\{assets}\" \"*.*\""),
+            format!("!insertmacro DeleteOwnFiles \"{folder}\\{IMPORT_WORKSPACE}\" \"*.sqlite*\""),
+            format!("RMDir \"{folder}\""),
+        ] {
+            assert!(lines.contains(&expected.as_str()), "missing: {expected}");
+        }
+        for line in &lines {
+            assert!(!line.to_lowercase().contains("/r"), "recursive: {line}");
+        }
+    }
 }

@@ -12,7 +12,7 @@ import {
 } from "./api";
 import { RestoreIcon, SlidersIcon } from "./icons";
 import { Retention } from "./Retention";
-import { translate, useLang, useT, type Lang, type MessageKey } from "./i18n";
+import { translate, useLang, useT, type Lang, type MessageKey, locale, formatNumber } from "./i18n";
 import { formatDateTime, Message, useFocusOnMount } from "./ui";
 import { applyTheme, getTheme, type Theme } from "./theme";
 
@@ -290,7 +290,7 @@ function Scheduling({
             ? t("settings.personalHistory", {
                 reviews: settings.reviewsUsed !== null
                   ? t(settings.reviewsUsed === 1 ? "settings.reviewCountOne" : "settings.reviewCount", {
-                      count: settings.reviewsUsed.toLocaleString(),
+                      count: settings.reviewsUsed.toLocaleString(locale()),
                     })
                   : "",
                 applied: appliedOn ? t("settings.appliedDate", { date: appliedOn }) : "",
@@ -302,11 +302,11 @@ function Scheduling({
           <p id="optimize-hint" className="field-hint">
             {enough
               ? t("settings.learnable", {
-                  count: settings.usableReviews.toLocaleString(),
+                  count: settings.usableReviews.toLocaleString(locale()),
                 })
               : t("settings.needMore", {
-                  count: settings.usableReviews.toLocaleString(),
-                  minimum: settings.minimumReviews.toLocaleString(),
+                  count: settings.usableReviews.toLocaleString(locale()),
+                  minimum: settings.minimumReviews.toLocaleString(locale()),
                 })}
           </p>
           <div className="form-actions">
@@ -433,7 +433,7 @@ function Comparison({
     <div className="settings-result">
       <h4 ref={headingRef} className="item-title" tabIndex={-1}>
         {t(outcome.reviewsUsed === 1 ? "settings.fittedCountOne" : "settings.fittedCount", {
-          count: outcome.reviewsUsed.toLocaleString(),
+          count: outcome.reviewsUsed.toLocaleString(locale()),
         })}
       </h4>
       <p className="settings-text">
@@ -556,7 +556,7 @@ function ParameterTable({
 
 /** A share from 0 to 1 as a percentage, e.g. "9.5%". */
 export function formatPercent(share: number): string {
-  return `${(share * 100).toFixed(1)}%`;
+  return `${formatNumber(share * 100, 1)}%`;
 }
 
 /** An interval in days as words, e.g. "10 min", "5 hours", "2.3 days", "36 days". */
@@ -573,7 +573,7 @@ export function formatInterval(
   }
   if (days < 10) {
     const rounded = Math.round(days * 10) / 10;
-    return t(rounded === 1 ? "settings.dayOne" : "settings.dayOther", { count: rounded });
+    return t(rounded === 1 ? "settings.dayOne" : "settings.dayOther", { count: formatNumber(rounded) });
   }
-  return t("settings.dayOther", { count: Math.round(days).toLocaleString() });
+  return t("settings.dayOther", { count: Math.round(days).toLocaleString(locale()) });
 }

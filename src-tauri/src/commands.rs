@@ -20,6 +20,7 @@ use crate::assets::{self, Asset, AssetError, AssetStore};
 use crate::authoring::{self, ArchivedDeck, AuthoringError, CardText, DeckDetail, InvalidInput};
 use crate::cards_csv::{self, CardsImported, CsvCard, CsvError, Delimiter, Duplicate, RowProblem};
 use crate::cloze::{self, ClozeChanges, RestoreBlock};
+use crate::copies::{self, OpenCopyError};
 use crate::db::Database;
 use crate::exams;
 use crate::export::{self, ExportError};
@@ -1272,7 +1273,7 @@ pub async fn merge_tags(
     into_tag_id: i64,
 ) -> Result<MergedTags, CommandError> {
     let pool = pool(&app, &database).await?;
-    tags::merge_tags(&pool, from_tag_id, into_tag_id)
+    tags::merge_tags(&pool, from_tag_id, into_tag_id, Utc::now())
         .await
         .map_err(|err| match err {
             MergeError::SameTag => CommandError {
@@ -2452,6 +2453,9 @@ fn extract_error(err: ExtractError) -> CommandError {
         ExtractError::TooLarge => {
             CommandError::invalid("That file is too large to import: the limit is 50 MB.")
         }
+        ExtractError::PageTooLarge => CommandError::invalid(
+            "That web page is too large to import: the limit for web pages is 10 MB.",
+        ),
         ExtractError::Unreadable(detail) => {
             eprintln!("[synapse] opening a file to import failed: {detail}");
             CommandError::failed("Synapse couldn't open that file.")
@@ -4268,7 +4272,9 @@ async fn source_original(
 
 /// Saves a copy of a source's original file where the user chooses, by
 /// `{ sourceId }`. Opens the OS "save as" dialog; closing it returns
-/// `{ status: "cancelled" }` and writes nothing. Returns [`ExportOutcome`].
+/// `{ status: "cancelled" }` and writes nothing. On Windows the copy is marked
+/// as from the internet, where the folder can hold the mark. Returns
+/// [`ExportOutcome`].
 #[tauri::command]
 pub async fn save_source_copy(
     app: AppHandle,
@@ -4307,7 +4313,7 @@ pub async fn save_source_copy(
             "That's Synapse's own data file. Choose another name.",
         ));
     }
-    std::fs::write(&destination, &bytes).map_err(|err| {
+    copies::write_saved(&destination, &bytes).map_err(|err| {
         eprintln!("[synapse] writing a source copy failed: {err}");
         CommandError::failed("Synapse couldn't save the copy there. Try another folder.")
     })?;
@@ -4321,7 +4327,9 @@ pub async fn save_source_copy(
 /// Opens a source's original file in the program the computer uses for that
 /// kind of file, by `{ sourceId }`. The kept file has no name of its own, so
 /// a copy under the original name goes to a Synapse folder in the system's
-/// temporary folder first; the kept file itself is never handed out.
+/// temporary folder first; the kept file itself is never handed out. On
+/// Windows the copy is marked as from the internet before it's opened. The
+/// folder is emptied when Synapse starts and closes (`copies::remove_opened`).
 #[tauri::command]
 pub async fn open_source_original(
     app: AppHandle,
@@ -4331,15 +4339,23 @@ pub async fn open_source_original(
     use tauri_plugin_opener::OpenerExt;
     const NOT_OPENED: &str = "Synapse couldn't open the original.";
     let (source, bytes) = source_original(&app, &database, source_id).await?;
-    let folder = std::env::temp_dir()
-        .join("synapse-originals")
-        .join(&source.asset.sha256[..16]);
+    let folder = copies::opened_folder().join(&source.asset.sha256[..16]);
     let path = folder.join(sources::copy_file_name(&source));
     std::fs::create_dir_all(&folder)
-        .and_then(|()| std::fs::write(&path, &bytes))
-        .map_err(|err| {
-            eprintln!("[synapse] writing a copy to open failed: {err}");
-            CommandError::failed(NOT_OPENED)
+        .map_err(OpenCopyError::Write)
+        .and_then(|()| copies::write_to_open(&path, &bytes))
+        .map_err(|err| match err {
+            OpenCopyError::Write(err) => {
+                eprintln!("[synapse] writing a copy to open failed: {err}");
+                CommandError::failed(NOT_OPENED)
+            }
+            OpenCopyError::Mark(err) => {
+                eprintln!("[synapse] marking a copy to open failed: {err}");
+                CommandError::failed(
+                    "Synapse couldn't mark the copy as from the internet, so it wasn't opened. \
+                     Save a copy instead, and open that.",
+                )
+            }
         })?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
@@ -5747,6 +5763,7 @@ mod tests {
         for (err, kind) in [
             (ExtractError::Unsupported, "invalid"),
             (ExtractError::TooLarge, "invalid"),
+            (ExtractError::PageTooLarge, "invalid"),
             (ExtractError::Unreadable(detail()), "failed"),
             (ExtractError::Damaged(detail()), "invalid"),
             (ExtractError::NoText, "invalid"),
@@ -5761,11 +5778,16 @@ mod tests {
             );
             assert!(value.get("field").is_none());
         }
-        let too_large = serde_json::to_value(extract_error(ExtractError::TooLarge)).unwrap();
-        assert!(too_large["message"]
-            .as_str()
-            .unwrap()
-            .contains(&format!("{} MB", extract::IMPORT_MAX_BYTES / 1024 / 1024)));
+        for (err, limit) in [
+            (ExtractError::TooLarge, extract::IMPORT_MAX_BYTES),
+            (ExtractError::PageTooLarge, extract::HTML_MAX_BYTES),
+        ] {
+            let too_large = serde_json::to_value(extract_error(err)).unwrap();
+            assert!(too_large["message"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("{} MB", limit / 1024 / 1024)));
+        }
     }
 
     #[test]

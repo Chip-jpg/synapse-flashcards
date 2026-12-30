@@ -2,7 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { formatRemembered, formatReviews } from "./Retention";
 import { fakeBackend } from "./test/backend";
+import { formatDateTime } from "./ui";
 import { en, it as italian, I18nProvider, useLang, useT } from "./i18n";
 
 function Example() {
@@ -39,6 +41,19 @@ describe("language", () => {
     expect(screen.getByRole("button", { name: "Impostazioni" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Scrivania" }));
     expect(await screen.findByRole("heading", { name: "Scrivania" })).toBeTruthy();
+  });
+  it("writes dates and numbers in the chosen language, not the computer's", () => {
+    localStorage.setItem("synapse.lang", "it");
+    function Formats() {
+      return <p>{`${formatDateTime("2026-10-03T12:00:00Z")} | ${formatReviews(4)} | ${formatReviews(12345)}`}</p>;
+    }
+    const view = render(<I18nProvider><Formats /></I18nProvider>);
+    expect(view.container.textContent).toMatch(/^3 ott 2026.* \| 4,0 \| 12\.345$/);
+    expect(formatRemembered(1310, 1410)).toContain("92,9%");
+    view.unmount();
+    localStorage.setItem("synapse.lang", "en");
+    render(<I18nProvider><Formats /></I18nProvider>);
+    expect(screen.getByText(/Oct 3, 2026.* \| 4\.0 \| 12,345$/)).toBeTruthy();
   });
   it("has an Italian entry for every English entry", () => {
     expect(Object.keys(italian).sort()).toEqual(Object.keys(en).sort());

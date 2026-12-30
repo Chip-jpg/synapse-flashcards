@@ -895,7 +895,7 @@ export const en = {
   "sources.loading": "Loading your sources…",
   "sources.intro": "The documents you imported, kept as they were: the original file and the text of each page. Notes you write from a source are yours to edit; the source itself never changes.",
   "sources.add": "Add source",
-  "sources.addHint": "Add a PDF, text, Markdown, Word, or PowerPoint file, up to 50 MB. Synapse keeps a copy of it and reads the text of each page. Importing a file under Notes keeps it here too.",
+  "sources.addHint": "Add a PDF, text, Markdown, Word, or PowerPoint file, up to 50 MB, or a saved web page, up to 10 MB. Synapse keeps a copy of it and reads the text of each page. Importing a file under Notes keeps it here too.",
   "sources.choosing": "Choose a file. Synapse then keeps it and reads its text…",
   "sources.empty": "No sources yet. Choose Add source, or import a file under Notes, to keep one.",
   "sources.emptyDeleted": "No sources kept. Choose Add source to keep one, or restore a deleted source below.",
@@ -2050,7 +2050,7 @@ export const it: Record<keyof typeof en, string> = {
   "sources.loading": "Caricamento delle fonti…",
   "sources.intro": "I documenti che hai importato, conservati come erano: il file originale e il testo di ogni pagina. Puoi modificare gli appunti ricavati da una fonte; la fonte resta sempre invariata.",
   "sources.add": "Aggiungi fonte",
-  "sources.addHint": "Aggiungi un file PDF, di testo, Markdown, Word o PowerPoint fino a 50 MB. Synapse ne conserva una copia e legge il testo di ogni pagina. Anche i file importati da Appunti vengono conservati qui.",
+  "sources.addHint": "Aggiungi un file PDF, di testo, Markdown, Word o PowerPoint fino a 50 MB, oppure una pagina web salvata fino a 10 MB. Synapse ne conserva una copia e legge il testo di ogni pagina. Anche i file importati da Appunti vengono conservati qui.",
   "sources.choosing": "Scegli un file. Synapse lo conserverà e ne leggerà il testo…",
   "sources.empty": "Non hai ancora fonti. Scegli «Aggiungi fonte» oppure importa un file da Appunti per conservarne una.",
   "sources.emptyDeleted": "Nessuna fonte conservata. Scegli «Aggiungi fonte» oppure ripristina una fonte eliminata qui sotto.",
@@ -2314,6 +2314,29 @@ export const it: Record<keyof typeof en, string> = {
 };
 export type MessageKey = keyof typeof en;
 type Params = Record<string, string | number>;
+// The language of the last render, for the formatting helpers below, which
+// plain functions call too.
+let current: Lang = "en";
+
+/**
+ * The locale dates and numbers are written in: the app's language, not the
+ * computer's. English keeps the computer's own English (day order and all).
+ */
+export function locale(): string | undefined {
+  if (current === "it") return "it-IT";
+  return navigator.language.toLowerCase().startsWith("en") ? undefined : "en-US";
+}
+
+/** A number in the app's language, with exactly `decimals` of them if given. */
+export function formatNumber(value: number, decimals?: number): string {
+  return value.toLocaleString(
+    locale(),
+    decimals === undefined
+      ? undefined
+      : { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
+  );
+}
+
 const Context = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>({
   lang: "en",
   setLang: () => {},
@@ -2325,6 +2348,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (saved === "it" || saved === "en") return saved;
     return navigator.language.toLowerCase().startsWith("it") ? "it" : "en";
   });
+  current = lang;
   useEffect(() => {
     localStorage.setItem("synapse.lang", lang);
     document.documentElement.lang = lang;
