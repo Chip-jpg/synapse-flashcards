@@ -83,6 +83,13 @@ export function CommandPalette({
     words.every((word) => normalize(entry.label).includes(word)),
   );
   const index = Math.min(selected, matches.length - 1);
+  const selectedId = index >= 0 ? `palette-${matches[index].id}` : undefined;
+
+  // The arrow keys can move past what the dialog shows. jsdom has no
+  // scrollIntoView, hence the `?.`.
+  useEffect(() => {
+    if (selectedId) document.getElementById(selectedId)?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedId]);
 
   return (
     <dialog
@@ -106,9 +113,7 @@ export function CommandPalette({
         aria-expanded="true"
         aria-controls="palette-options"
         aria-autocomplete="list"
-        aria-activedescendant={
-          index >= 0 ? `palette-${matches[index].id}` : undefined
-        }
+        aria-activedescendant={selectedId}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);

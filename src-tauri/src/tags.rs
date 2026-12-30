@@ -565,10 +565,19 @@ impl From<sqlx::Error> for MergeError {
 /// so the screen can say so. Neither tag row is removed (a tag never is);
 /// `from` is just no longer listed once nothing active has it.
 ///
+/// An exam on `from` moves to `into` with its cards. What an exam covers never
+/// changes (migration 0021), so it is deleted and added again with the same
+/// title, date and creation time.
+///
 /// Only the tag itself is merged: a tag below it (`bio::cells` for `bio`)
 /// stays as it is. No card text, schedule, `updated_at` or note `updatedAt`
 /// changes.
-pub async fn merge_tags(pool: &SqlitePool, from: i64, into: i64) -> Result<MergedTags, MergeError> {
+pub async fn merge_tags(
+    pool: &SqlitePool,
+    from: i64,
+    into: i64,
+    now: DateTime<Utc>,
+) -> Result<MergedTags, MergeError> {
     if from == into {
         return Err(MergeError::SameTag);
     }
@@ -619,6 +628,22 @@ pub async fn merge_tags(pool: &SqlitePool, from: i64, into: i64) -> Result<Merge
             }
         }
     }
+
+    sqlx::query(
+        "INSERT INTO exams (title, exam_date, tag_id, created_at)
+         SELECT title, exam_date, ?2, created_at FROM exams
+         WHERE tag_id = ?1 AND deleted_at IS NULL
+         ORDER BY id",
+    )
+    .bind(from)
+    .bind(into)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("UPDATE exams SET deleted_at = ?2 WHERE tag_id = ?1 AND deleted_at IS NULL")
+        .bind(from)
+        .bind(to_db_time(now))
+        .execute(&mut *tx)
+        .await?;
 
     let kept_cards: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM card_tags WHERE tag_id = ?1")
         .bind(from)
@@ -1067,6 +1092,55 @@ mod tests {
     }
 
     #[test]
+    fn merging_takes_the_old_tags_exams_along() {
+        use crate::exams::{self, Scope};
+        tauri::async_runtime::block_on(async {
+            let pool = seeded().await;
+            let deck_id = deck(&pool, "Bio").await;
+            let one = card(&pool, deck_id, "one").await;
+            let two = card(&pool, deck_id, "two").await;
+            authoring::set_card_tags(&pool, one, &names(&["biology"]), at(NOW))
+                .await
+                .unwrap();
+            authoring::set_card_tags(&pool, two, &names(&["bio"]), at(NOW))
+                .await
+                .unwrap();
+            let id = |name: &'static str| {
+                let pool = pool.clone();
+                async move {
+                    sqlx::query_scalar::<_, i64>("SELECT id FROM tags WHERE name = ?1")
+                        .bind(name)
+                        .fetch_one(&pool)
+                        .await
+                        .unwrap()
+                }
+            };
+            let (from, into) = (id("biology").await, id("bio").await);
+            let exam = exams::create_exam(&pool, "Finals", "2026-11-30", Scope::Tag(from), at(NOW))
+                .await
+                .unwrap();
+            let gone = exams::create_exam(&pool, "Old", "2026-11-01", Scope::Tag(from), at(NOW))
+                .await
+                .unwrap();
+            exams::delete_exam(&pool, gone.id, at(NOW)).await.unwrap();
+
+            merge_tags(&pool, from, into, at(LATER)).await.unwrap();
+
+            let listed = exams::list_exams(&pool).await.unwrap();
+            assert_eq!(listed.len(), 1, "{listed:?}");
+            assert_eq!(listed[0].tag_id, Some(into));
+            assert_eq!(
+                (
+                    &listed[0].title,
+                    &listed[0].exam_date,
+                    &listed[0].created_at
+                ),
+                (&exam.title, &exam.exam_date, &exam.created_at)
+            );
+        });
+    }
+
+    #[test]
     fn merging_moves_every_active_link_and_leaves_frozen_ones() {
         tauri::async_runtime::block_on(async {
             let pool = seeded().await;
@@ -1136,7 +1210,7 @@ mod tests {
                     .await
                     .unwrap();
 
-            let merged = merge_tags(&pool, biology, bio).await.unwrap();
+            let merged = merge_tags(&pool, biology, bio, at(LATER)).await.unwrap();
             assert_eq!((merged.cards, merged.notes), (3, 1));
             assert_eq!((merged.kept_cards, merged.kept_notes), (2, 1));
             assert_eq!(
@@ -1214,15 +1288,15 @@ mod tests {
             let (a, b) = (listed[0].id, listed[1].id);
 
             assert!(matches!(
-                merge_tags(&pool, a, a).await,
+                merge_tags(&pool, a, a, at(LATER)).await,
                 Err(MergeError::SameTag)
             ));
             assert!(matches!(
-                merge_tags(&pool, a, 999).await,
+                merge_tags(&pool, a, 999, at(LATER)).await,
                 Err(MergeError::NotFound)
             ));
             assert!(matches!(
-                merge_tags(&pool, 999, b).await,
+                merge_tags(&pool, 999, b, at(LATER)).await,
                 Err(MergeError::NotFound)
             ));
             // Only a deleted card has `a`: nothing active to move, so stale.
@@ -1230,7 +1304,7 @@ mod tests {
                 .await
                 .unwrap();
             assert!(matches!(
-                merge_tags(&pool, a, b).await,
+                merge_tags(&pool, a, b, at(LATER)).await,
                 Err(MergeError::NothingToMerge)
             ));
             let mut conn = pool.acquire().await.unwrap();

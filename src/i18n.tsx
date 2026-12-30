@@ -2314,6 +2314,29 @@ export const it: Record<keyof typeof en, string> = {
 };
 export type MessageKey = keyof typeof en;
 type Params = Record<string, string | number>;
+// The language of the last render, for the formatting helpers below, which
+// plain functions call too.
+let current: Lang = "en";
+
+/**
+ * The locale dates and numbers are written in: the app's language, not the
+ * computer's. English keeps the computer's own English (day order and all).
+ */
+export function locale(): string | undefined {
+  if (current === "it") return "it-IT";
+  return navigator.language.toLowerCase().startsWith("en") ? undefined : "en-US";
+}
+
+/** A number in the app's language, with exactly `decimals` of them if given. */
+export function formatNumber(value: number, decimals?: number): string {
+  return value.toLocaleString(
+    locale(),
+    decimals === undefined
+      ? undefined
+      : { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
+  );
+}
+
 const Context = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>({
   lang: "en",
   setLang: () => {},
@@ -2325,6 +2348,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (saved === "it" || saved === "en") return saved;
     return navigator.language.toLowerCase().startsWith("it") ? "it" : "en";
   });
+  current = lang;
   useEffect(() => {
     localStorage.setItem("synapse.lang", lang);
     document.documentElement.lang = lang;

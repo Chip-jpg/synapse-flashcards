@@ -7,7 +7,7 @@ Those are two different levels of maturity, and keeping them separate is essenti
 - The current application is real, released, and usable without AI.
 - The broader study-companion vision is the roadmap, not a list of features already implemented.
 
-As of this update, the latest release v0.11.1 (November 18, 2026, Release workflow from `main`, tag names the commit): finishes the Italian interface (notes, sources including search/pages/scanned pages, quizzes and card suggestions, the AI tutor, tags, card help, Read with, picture helpers, and the generic error). No new migrations. v0.11.0 (November 15, 2026, Release workflow from `main`, tag names the commit): Italian/English interface (most screens), exam planner, lesson transcripts and saved web pages as notes, local AI tutor round two, search inside sources, merging tags, cards remembering their source note, Italian accent restoration for built-in OCR, dark theme, Ctrl+K command palette, a stricter Content Security Policy (migrations 0021 and 0022). v0.10.0 (October 24, 2026) was the third major feature, "Tags" (section 4.21): tags on every kind of card and on notes, filters, *Search* by tag, a Tags screen, tags from Anki and CSV, and reviewing a tag across decks (migration 0020). v0.9.1 (October 22, 2026) added pictures from Anki front/back notes (section 4.7b), *Select all* for deleted cards (section 4.2), and help with picture cards from a local vision model (section 4.8); no migration. v0.9.0 (October 21, 2026) was the second major feature, "Text recognition" (sections 4.17–4.20): a built-in OCR engine, scanned PDF pages, text from pictures, and reading with a local vision model in Ollama (migration 0019). v0.8.1 (October 21, 2026) added restoring selected deleted cards and reading a deleted note (sections 4.2 and 4.3). v0.8.0 (October 20, 2026) was the first major feature, "Sources and pictures" (sections 4.13–4.16): kept originals, pictures, image occlusion, and backup format 2. Since v0.5.0 (October 18, 2026), the 2026-10-19 and 2026-10-20 rounds shipped v0.5.1, v0.6.0, v0.7.0, v0.7.1, v0.7.2, v0.7.3 and v0.8.0, 2026-10-21 v0.8.1 and v0.9.0, 2026-10-22 v0.9.1, 2026-10-24 v0.10.0, and 2026-11-15 v0.11.0 and 2026-11-18 v0.11.1 (section 13); their features are described in sections 4 and 5, some still marked with the branch they were written on. v0.5.0 added importing files as notes (section 4.7). v0.4.0 added the first AI feature: cards suggested from a note by a model in Ollama on the user's computer (section 4.6). v0.3.2 added unsaved-changes protection and the first frontend test suite (sections 4.5 and 12). The rest of this breakdown was first written against v0.3.1 and has been updated wherever those changes reach.
+As of this update, the latest release v0.11.1 (November 18, 2026, Release workflow from `main`, tag names the commit): finishes the Italian interface (notes, sources including search/pages/scanned pages, quizzes and card suggestions, the AI tutor, tags, card help, Read with, picture helpers, and the generic error). No new migrations. v0.11.0 (November 15, 2026, Release workflow from `main`, tag names the commit): Italian/English interface (most screens), exam planner, lesson transcripts and saved web pages as notes, local AI tutor round two, search inside sources, merging tags, cards remembering their source note, Italian accent restoration for built-in OCR, dark theme, Ctrl+K command palette, a stricter Content Security Policy (migrations 0021 and 0022). v0.10.0 (October 24, 2026) was the third major feature, "Tags" (section 4.21): tags on every kind of card and on notes, filters, *Search* by tag, a Tags screen, tags from Anki and CSV, and reviewing a tag across decks (migration 0020). v0.9.1 (October 22, 2026) added pictures from Anki front/back notes (section 4.7b), *Select all* for deleted cards (section 4.2), and help with picture cards from a local vision model (section 4.8); no migration. v0.9.0 (October 21, 2026) was the second major feature, "Text recognition" (sections 4.17–4.20): a built-in OCR engine, scanned PDF pages, text from pictures, and reading with a local vision model in Ollama (migration 0019). v0.8.1 (October 21, 2026) added restoring selected deleted cards and reading a deleted note (sections 4.2 and 4.3). v0.8.0 (October 20, 2026) was the first major feature, "Sources and pictures" (sections 4.13–4.16): kept originals, pictures, image occlusion, and backup format 2. Since v0.5.0 (October 18, 2026), the 2026-10-19 and 2026-10-20 rounds shipped v0.5.1, v0.6.0, v0.7.0, v0.7.1, v0.7.2, v0.7.3 and v0.8.0, 2026-10-21 v0.8.1 and v0.9.0, 2026-10-22 v0.9.1, 2026-10-24 v0.10.0, and 2026-11-15 v0.11.0 and 2026-11-18 v0.11.1 (section 13); their features are described in sections 4 and 5, some still naming the branch they were written on. v0.5.0 added importing files as notes (section 4.7). v0.4.0 added the first AI feature: cards suggested from a note by a model in Ollama on the user's computer (section 4.6). v0.3.2 added unsaved-changes protection and the first frontend test suite (sections 4.5 and 12). The rest of this breakdown was first written against v0.3.1 and has been updated wherever those changes reach.
 
 This breakdown combines that current repository documentation, your implementation reports, and the original product/specification documents. The older specification is useful for architecture and intent, but parts of its feature-status descriptions are outdated—for example, it predates the restore/unarchive work.
 
@@ -94,12 +94,12 @@ ______________________________________________________________________
 | Windows MSI | `Synapse_0.11.1_x64_en-US.msi` |
 | Installer signing | Release notes say the installers are unsigned |
 | How releases are built | The manual **Release** GitHub Actions workflow on `windows-latest` (since v0.3.2; section 13) |
-| Database migrations documented in current README | `0001`–`0020` |
+| Database migrations | `0001`–`0022` |
 | Frontend tests | Vitest + Testing Library: 443 tests at v0.11.0, unchanged at v0.11.1 (`npm test`; section 12.4) |
 | AI generation | Cards suggested from a note by a local model in Ollama, since v0.4.0 (section 4.6) |
 | File import | PDF, TXT, MD, DOCX, PPTX as notes, since v0.5.0 (section 4.7); originals kept as sources since v0.8.0 (sections 4.13, 4.16) |
 
-The v0.11.1 sizes and SHA-256 hashes will be in the release page and the Release run log (section 13) once published. Each release's hashes can be checked against the ones its Release run logged (section 13). That is release metadata, not an installation test: the repository doesn't record whether a release has been installed and run on Windows.
+The v0.11.1 sizes and SHA-256 hashes will be in the release page and the Release run log (section 13) once published. Each release's hashes can be checked against the ones its Release run logged (section 13). That is release metadata, not an installation test: Samu confirmed on 2026-11-03 that a release from before then had been installed and run on Windows, but the repository doesn't record which release or the results.
 
 ### 3.2 Important distinction: repository, app, and personal data
 
@@ -491,11 +491,11 @@ Added in v0.5.0. *Notes* → *Import file* reads a PDF, TXT, MD, DOCX or PPTX an
 
 ## 4.7b Decks from Anki, and safe CSV export
 
-Added on branch `claude/nightly-2026-10-19-anki-import-t3vnsu` (not yet released). *Backup & restore* → *Decks from Anki* reads an `.apkg` or `.colpkg` and adds its front/back notes as new decks of new cards (`anki.rs`, `AnkiImport.tsx`). No migration; backups unchanged.
+Added on branch `claude/nightly-2026-10-19-anki-import-t3vnsu`. *Backup & restore* → *Decks from Anki* reads an `.apkg` or `.colpkg` and adds its front/back notes as new decks of new cards (`anki.rs`, `AnkiImport.tsx`). No migration; backups unchanged.
 
 - **Reading.** Only the collection entry is unpacked, into a temporary folder removed afterwards: `collection.anki21b` (zstd, via the pure-Rust `ruzstd`) first, then `collection.anki21`, then `collection.anki2` (newer packages add a "please update Anki" stub as `.anki2`). Limits: 2 GB file, 512 MB unpacked collection. A WAL-marked copy is switched to a rollback journal, then opened read-only and immutable on its own connection, never attached to Synapse's database. Schema 11 (JSON in `col`) and 18 (tables, protobuf settings) are both read.
 - **Which notes.** Decided by templates, not names: the first template shows one field on the question and adds one on the answer; other templates repeat or reverse it. Reversible only when Anki made the reversed card. Image occlusion notes become picture cards since branch `claude/sources-image-occlusion-8pmk5r` (section 4.14); other types, empty sides and sides over 2,000 characters are left out and counted.
-- **Cloze notes** (branch `claude/nightly-2026-10-20-anki-cloze-01y1nm`, not yet released). A note type of Anki's cloze kind whose one template asks with exactly one `{{cloze:Field}}` and nothing else becomes a cloze text (section 4.11): HTML to text, then `cloze::validate_cloze`, one card per number, saved by `cloze::insert_cloze` in the same transaction. Anki's syntax is Synapse's. Other answer fields (Back Extra) are dropped; notes where they had text are counted (`extraRemoved`). Texts Synapse refuses (nested deletions, empty answer or hint, number over 999) are counted as `badCloze`; blank and too long as `empty`/`tooLong`. A normal note type using `{{cloze:}}` is "other type" (Anki doesn't number it). Fixtures add two cloze notes (one with a hint, a repeated number, HTML and Back Extra), a nested one, and an image occlusion note. HTML becomes plain text (`html_to_text`); pictures and sounds are dropped and counted.
+- **Cloze notes** (branch `claude/nightly-2026-10-20-anki-cloze-01y1nm`). A note type of Anki's cloze kind whose one template asks with exactly one `{{cloze:Field}}` and nothing else becomes a cloze text (section 4.11): HTML to text, then `cloze::validate_cloze`, one card per number, saved by `cloze::insert_cloze` in the same transaction. Anki's syntax is Synapse's. Other answer fields (Back Extra) are dropped; notes where they had text are counted (`extraRemoved`). Texts Synapse refuses (nested deletions, empty answer or hint, number over 999) are counted as `badCloze`; blank and too long as `empty`/`tooLong`. A normal note type using `{{cloze:}}` is "other type" (Anki doesn't number it). Fixtures add two cloze notes (one with a hint, a repeated number, HTML and Back Extra), a nested one, and an image occlusion note. HTML becomes plain text (`html_to_text`); pictures and sounds are dropped and counted.
 - **Saving.** Preview first; Rust holds the package under a token (`AnkiImports`). Saving creates one deck per Anki deck with cards (`Parent::Child` names, made unique against every existing deck including archived, within 100 characters, description "Imported from Anki."), forward cards then reversed ones, in one `BEGIN IMMEDIATE` transaction. All cards start New; Anki scheduling, history, tags and media are not imported. Up to 50,000 cards and 1,000 decks.
 - **Tested against real Anki output.** `src-tauri/testdata/anki/` holds packages exported by Anki 25.09 (PyPI `anki`) in all three formats, and `make_fixtures.py` that made them.
 - **Pictures on front/back notes** (released in v0.9.1, written on branch `claude/project-thread-coyh6l`). Each `<img src>` on a front/back note's front and back becomes a card picture on that side (`card_pictures`, `pictures::set_card_pictures`), in order, each once a side, at most `CARD_SIDE_PICTURES_MAX` (4); a reversed card gets them the other way round. Read in `attach_pictures` with the image occlusion pictures (those first, within the same `ANKI_PICTURES_MAX_BYTES`), sniffed as PNG/JPEG/GIF/WebP, ≤ 20 MB; kept with `assets::put` once per package picture (`KeptPictures`), in the import transaction. Pictures left off are counted per side in `PicturesLeftOut` (`missing`: not in the package or an address; `unsupported`; `tooLarge`; `tooMany`) and shown in the preview with `cardPictures`; the card keeps its text. `mediaRemoved` now counts notes with a sound/video, or a cloze note's picture (cloze cards can't take pictures). A side with only a picture is still `empty`. Fixtures `pictures.apkg` and `pictures-legacy.apkg` (third collection in `make_fixtures.py`, Anki 25.09). No migration; backups unchanged.
@@ -504,7 +504,7 @@ Added on branch `claude/nightly-2026-10-19-anki-import-t3vnsu` (not yet released
 
 ## 4.8 Help with hard cards (memory aids)
 
-Added on branch `claude/nightly-2026-10-19-memory-aids-i9x6j9` (not yet released). The first part of section 14.4.
+Added on branch `claude/nightly-2026-10-19-memory-aids-i9x6j9`. The first part of section 14.4.
 
 - **When it's offered.** A card's *Again streak* (`aid::again_streak`) is the number of its latest `review_logs` rows, ordered by `id`, that all have rating 1; any other rating ends it. It counts across sessions and through edits, deletion and restoration, since none of those touch the logs. At `HELP_AFTER_AGAINS` (3) or more, `get_session_card` sends `offerHelp: true` with the card (`againStreak` too), and the review screen offers help once the answer is revealed. The same help is a quiet button on every other card after reveal.
 - **What it is.** A mnemonic, a simpler explanation, an analogy, or the question reframed, written by a local Ollama model from the card's front and back only (`aid.rs`, through `suggest.rs`'s `Ollama::ask`: same address, local-model check and Stop). Help over 1,500 characters, blank, or only repeating a side is refused; for an explanation or a question, words the card never uses are listed.
@@ -514,7 +514,7 @@ Added on branch `claude/nightly-2026-10-19-memory-aids-i9x6j9` (not yet released
 
 ## 4.9 Quiz on a note
 
-Added on branch `claude/nightly-2026-10-19-note-quiz` (not yet released). Note → *Quiz me* → choose a model → *Start quiz*.
+Added on branch `claude/nightly-2026-10-19-note-quiz`. Note → *Quiz me* → choose a model → *Start quiz*.
 
 - **Same rules as suggestions.** `quiz.rs` asks through `suggest.rs`'s `Ollama::ask`: 127.0.0.1 only, local models only (checked again before sending), user-initiated, *Stop* (`stop_quiz`, its own `Quizzing` state), 12,000-character limit with `noteParts` splitting. No migration, no table; backups unchanged.
 - **Checked like suggested cards.** Up to 8 questions (`MAX_QUESTIONS`), each with an answer, exactly 3 distractors and a quote. Kept only if the quote is in the note word for word (`quoted_from`) and the answer is drawn from it (`drawn_from`), both now `pub(crate)` in `suggest.rs`; the four options must all differ (`comparable`), so the answer is never a distractor. Distractors aren't checked against the note.
@@ -524,7 +524,7 @@ Added on branch `claude/nightly-2026-10-19-note-quiz` (not yet released). Note �
 
 ## 4.10 Searching everything
 
-Added on branch `claude/nightly-2026-10-19-search-everywhere-tombun` (not yet released). *Search* in the sidebar searches every active card (front and back, decks not archived) and every active note (title and body) at once.
+Added on branch `claude/nightly-2026-10-19-search-everywhere-tombun`. *Search* in the sidebar searches every active card (front and back, decks not archived) and every active note (title and body) at once.
 
 - **Index.** Migration `0013` adds `search_index`, an FTS5 table (`unicode61 remove_diacritics 2`) holding each card's front/back and each note's title/body, backfilled by the migration and kept in step by triggers on insert, text update and (never used) delete. Rowid `2 * id` is a card, `2 * id + 1` a note. Deleted, archived and restored items stay indexed; `search.rs` filters them from the tables, so lifecycle changes never touch the index.
 - **Query.** User text is split into letters-and-digits words (at most 10), each quoted as a prefix (`"word"*`), all required, so no FTS5 syntax can be typed. bm25 ranking, front/title weighted 2:1. At most 50 results plus `more`. Snippets come as `{ text, hit }` pieces, rendered with `<mark>`, never as HTML.
@@ -535,7 +535,7 @@ Added on branch `claude/nightly-2026-10-19-search-everywhere-tombun` (not yet re
 
 ## 4.11 Cloze cards
 
-Added on branch `claude/nightly-2026-10-19-cloze-cards-ddsgr2` (not yet released). A second card type, the first item of section 14.2's "Cloze questions".
+Added on branch `claude/nightly-2026-10-19-cloze-cards-ddsgr2`. A second card type, the first item of section 14.2's "Cloze questions".
 
 - **Writing one.** *Add card* → *Cloze*. Deletions are `{{c1::answer}}` or `{{c1::answer::hint}}`, numbers 1–999. Each distinct number is one card; a number used twice hides both parts on one card. The text is checked as a card is (required, 2,000 characters after trimming), must hold a deletion, each closed with `}}` before the next starts, with a non-blank answer (and hint). Anything else that looks like braces is plain text. The form shows a live count from Rust (`preview_cloze`), never parsed in React.
 - **Schema (migration 0012).** `cloze_texts (id, text, created_at, updated_at)` holds each text once; its rows are never removed. Each card is an ordinary `flashcards` row with `kind = 'cloze'`, `cloze_text_id`, and `cloze_number` (basic cards: `'basic'`, NULL, NULL). Triggers: kind, text id and number are complete on insert and never change; a text is never deleted or blank; at most one *active* card per (text, number) (partial unique index). 0010's `flashcards_deleted_are_read_only` is recreated with the three new columns.
@@ -545,12 +545,12 @@ Added on branch `claude/nightly-2026-10-19-cloze-cards-ddsgr2` (not yet released
 - **Moving.** The cards of one text stay in one deck: `move_flashcards` refuses a selection with only some of a text's active cards (`ClozeSplit`), and ticking one selects its siblings.
 - **CSV.** Export writes each text once, as `front` with an empty `back`. Import treats a row with an empty back and a deletion in the front as a cloze text (checked the same way, one card per number); duplicates are judged against the deck's texts.
 - **Backups.** A v0.7.0 backup (schema 11) restores with every card `basic`. A backup made after 0012 is refused by v0.7.0 and older as from a newer version ("newer schema"), as any newer backup is.
-- **Siblings kept apart** (branch `claude/nightly-2026-10-20-cloze-siblings-k8it5x`, not yet released). Once a cloze card is rated, the other cards of its text aren't due until the next local day (`study::buried_cards!`, from today's `review_logs` since `bury_since`, i.e. `day_bounds` on the computer's zone; UTC in tests). The rated card itself isn't held back, so an Again comes back when due; two siblings both rated today don't hold each other back. Nothing is stored and no schedule changes; no migration. The session, its progress, `record_review` (a held-back card is stale), the Study Desk and deck-screen due counts all use the same rule. The statistics forecast and the retention estimate are about schedules and still count them.
+- **Siblings kept apart** (branch `claude/nightly-2026-10-20-cloze-siblings-k8it5x`). Once a cloze card is rated, the other cards of its text aren't due until the next local day (`study::buried_cards!`, from today's `review_logs` since `bury_since`, i.e. `day_bounds` on the computer's zone; UTC in tests). The rated card itself isn't held back, so an Again comes back when due; two siblings both rated today don't hold each other back. Nothing is stored and no schedule changes; no migration. The session, its progress, `record_review` (a held-back card is stale), the Study Desk and deck-screen due counts all use the same rule. The statistics forecast and the retention estimate are about schedules and still count them.
 - **Not done:** no conversion between kinds; no cloze suggestions from Ollama. Image occlusion is its own kind (section 4.14). Not yet checked on Windows. Anki cloze notes import as cloze texts since the 2026-10-20 branch (section 4.7b).
 
 ## 4.12 Markdown in notes
 
-Added on branch `claude/nightly-2026-10-20-markdown-notes` (not yet released). Frontend only: no command, no migration, backups unchanged.
+Added on branch `claude/nightly-2026-10-20-markdown-notes`. Frontend only: no command, no migration, backups unchanged.
 
 - **Reading.** Opening a note parses its body with `src/markdown.ts` (`parseMarkdown`, no dependency) and draws it with `src/NoteMarkdown.tsx`, React elements only, so no part of a note is read as HTML. Headings (ATX and underlined; level n becomes `h(n+2)` below the title's h2), paragraphs, emphasis, strong, `~~strikethrough~~`, code spans, fenced code, quotes, bullet/numbered/task lists, rules, pipe tables, links, autolinks and pictures. Leading front matter is shown as a code block.
 - **Differences from CommonMark, on purpose.** Line breaks inside a paragraph are kept and indented lines are not code, so plain-text notes look as typed. No reference links, footnotes, HTML or entity decoding.
@@ -605,7 +605,7 @@ Released in v0.8.0 (written on branch `claude/sources-screen-9yz936`): phase 2 o
 
 ## 4.16b Searching sources
 
-Written on branch `claude/project-thread-m80x2a` (nightly round of 2026-10-25; not yet released). *Search sources* on the Sources screen (`SourceSearch.tsx`; `sources::search_sources`, `sources::searched_page`; commands `search_sources`, `get_searched_page`). Read-only; no index, no migration, backups unchanged.
+Written on branch `claude/project-thread-m80x2a` (nightly round of 2026-10-25; released in v0.11.0). *Search sources* on the Sources screen (`SourceSearch.tsx`; `sources::search_sources`, `sources::searched_page`; commands `search_sources`, `get_searched_page`). Read-only; no index, no migration, backups unchanged.
 
 - **Matching.** Words split as *Search* splits them (`search::terms`, at most 10), folded to lowercase without accents (`search::folded`). A source matches when every word starts a word of its title and file name, or of one page's readable text (extracted, or recognised where blank). Active sources only, in library order, at most `SEARCH_MAX_SOURCES` (50) with `more`; up to `SEARCH_MAX_PAGES` (5) pages each with a snippet (about 60 characters before the first word, 160 after, whitespace collapsed), and `pageHits` for all.
 - **Opening a hit** opens the source at that page; `get_searched_page` marks every matching word on whichever page is shown until *Hide marks*. *Back to sources* asks the same search again.
@@ -641,7 +641,7 @@ Released in v0.9.0 (written on branch `claude/project-thread-abrm8t`), on top of
 - **Note from a photo** (Notes library). `choosePicture`, then `recognisePicture`; the new-note form opens with the text as the body, the picture attached and a notice to check it (`PhotoDraft`, `PhotoSummary`); no title is guessed. A photo with no text, or a reading stopped or refused, still opens the form with the picture.
 - **Find labels** (`Occlusion.tsx`, `labelBoxes`). One box per recognised line, or per word; a line is split where a gap between words is wider than the line is tall (`labelRuns`), since the engine reads two labels side by side on a diagram as one line; padded by a fifth of the text's height (scaled by the picture's aspect ratio sideways), clamped to the picture, rounded to 4 decimals, labelled with the text cut to 200 characters, each a new card number. Text whose centre is already under a box with the same label is skipped. At most 200 boxes; the rest are counted in the message.
 - **Checked** in the real app on Linux (Xvfb, scratch database): a typed-text photo read word for word; a diagram's four labels found (after the line split), plus one stray "S" read from a drawn circle, removed by hand; the boxes saved as four cards.
-- **More places** (branch `claude/project-thread-rmtz0d`, not yet released; frontend only, no migration). *Text in picture* (Copy only) on a deleted note's pictures (`PictureGallery readText` in the reader) and on review pictures once the answer is shown (`readText={revealed}`); rating remounts the card (keyed by id and reps), so it stops the reading and never waits for it. *Note from a photo* takes a picture pasted on the Notes library outside a text field (`pictureFiles`/`bytesOf` from `pictures.tsx`, then `storePicture`), first picture only.
+- **More places** (branch `claude/project-thread-rmtz0d`, released; frontend only, no migration). *Text in picture* (Copy only) on a deleted note's pictures (`PictureGallery readText` in the reader) and on review pictures once the answer is shown (`readText={revealed}`); rating remounts the card (keyed by id and reps), so it stops the reading and never waits for it. *Note from a photo* takes a picture pasted on the Notes library outside a text field (`pictureFiles`/`bytesOf` from `pictures.tsx`, then `storePicture`), first picture only.
 - **Not done:** no text in a picture card's picture in review.
 
 ## 4.20 Reading text with a local vision model
@@ -667,7 +667,7 @@ Released in v0.10.0: the third major feature. Foundation on branch `claude/proje
 - **Review by tag** (no migration, no session row). `study::tags_due`, `tag_card`, `record_tag_review` (`rate_card` split out of `record_review`); commands `get_tags_due`, `get_tag_card`, `review_tag_card`. *Review by tag* on the Study Desk; `ReviewSession` has a tag mode, each card shows its deck.
 - **In and out.** Anki notes' tags go on every card they add (`tags::link_new_card`); refused or past-20 tags are counted (`tagsLeftOut`). Fixtures `tags.apkg`, `tags-legacy.apkg`. CSV: a third column is tags only when the header names it `Tags` (or `tag`, `etichette`); export adds `tags` when any card has one.
 - **Backups.** Format 2 unchanged; schema 20, so v0.9.1 refuses a v0.10.0 backup as newer.
-- **Merging** (branch `claude/nightly-2026-10-25-merge-tags`, not yet released; no migration). *Merge into…* on the Tags screen; `merge_tags { fromTagId, intoTagId }` → `MergedTags { tags, cards, notes, keptCards, keptNotes }` (`tags::merge_tags`, one `BEGIN IMMEDIATE` transaction). Each active card (active deck) and active note with the old tag loses it and gets the new one unless it already has it, so no item gains a tag and the 20 limit holds. Frozen links (deleted cards/notes, archived decks) are left on the old tag, counted as `keptCards`/`keptNotes` and named in the notice; restoring one brings the old tag back into the list. Same tag twice: `invalid`, field `"tags"`; a missing tag, or none active left with the old one: `stale`. Neither tag row is removed; tags below (`bio::cells`) are untouched; no text, schedule or `updated_at` changes.
+- **Merging** (branch `claude/nightly-2026-10-25-merge-tags`, released; no migration). *Merge into…* on the Tags screen; `merge_tags { fromTagId, intoTagId }` → `MergedTags { tags, cards, notes, keptCards, keptNotes }` (`tags::merge_tags`, one `BEGIN IMMEDIATE` transaction). Each active card (active deck) and active note with the old tag loses it and gets the new one unless it already has it, so no item gains a tag and the 20 limit holds. Frozen links (deleted cards/notes, archived decks) are left on the old tag, counted as `keptCards`/`keptNotes` and named in the notice; restoring one brings the old tag back into the list. Same tag twice: `invalid`, field `"tags"`; a missing tag, or none active left with the old one: `stale`. An active exam on the old tag moves to the new one (deleted and added again in the same transaction, since 0021 fixes an exam's scope). Neither tag row is removed; tags below (`bio::cells`) are untouched; no text, schedule or `updated_at` changes.
 - **Not done:** deleting a tag, undoing a merge, tags on sources, per-tag statistics. Not checked on Windows.
 
 ______________________________________________________________________
@@ -708,7 +708,7 @@ Retrievability was planned as something computed from memory state and elapsed t
 
 ### 5.3 Personalized parameters
 
-Added after v0.6.0 (nightly round of 2026-10-19; not yet released). *Settings* → *Optimize* fits one global parameter set to every `review_logs` row with `fsrs::compute_parameters` (`optimizer.rs`).
+Added after v0.6.0 (nightly round of 2026-10-19). *Settings* → *Optimize* fits one global parameter set to every `review_logs` row with `fsrs::compute_parameters` (`optimizer.rs`).
 
 - **Usable reviews** are ratings made at least a day after the card's previous rating (FSRS's training items). Optimizing is refused below 400 (`MINIMUM_REVIEWS`).
 - **Nothing is written by optimizing.** The result is compared with the parameters in use (FSRS log loss decides; the screen shows the average prediction error and the intervals a new card would get) and held in memory under a token.
@@ -721,7 +721,7 @@ The older spec's policy (review-count doubling, daily cap) was not adopted: opti
 
 #### Desired retention
 
-Added on branch `claude/nightly-2026-10-19-desired-retention-rcpjv1` (round 3 of 2026-10-19; not yet released). Before it, FSRS always aimed for 90%. *Settings* → *Desired retention* (`Retention.tsx`, `retention.rs`).
+Added on branch `claude/nightly-2026-10-19-desired-retention-rcpjv1` (round 3 of 2026-10-19). Before it, FSRS always aimed for 90%. *Settings* → *Desired retention* (`Retention.tsx`, `retention.rs`).
 
 - **Values.** Whole percentages from 70 to 97 (`MIN_PERCENT`, `MAX_PERCENT`); 90 until changed. One global value, and an optional own value per active, ordinary deck, set on the Settings screen. The Sample deck and archived decks follow the global value; an archived deck's own value is kept and applies again once it's unarchived.
 - **Stored append-only** in `desired_retention` (migration `0014`): `deck_id` NULL for the global value, `percent` NULL for a deck going back to the global value. Triggers refuse updates, deletes, and rows for the Sample deck, archived or missing decks. The newest row per scope is in use; the table's newest id is the version every change checks, so changes are refused as stale like `apply_parameters`.
@@ -752,7 +752,7 @@ ______________________________________________________________________
 
 ### 6.1 The v0.3.1 shell
 
-The current documented application has four main destinations:
+v0.3.1 had four main destinations (today the sidebar has ten: Study Desk, Search, Tags, Exams, Notes, Sources, Statistics, Archived decks, Backup & restore, Settings):
 
 1. Study Desk.
 2. Notes.
@@ -975,7 +975,7 @@ ______________________________________________________________________
 
 ## 8. Data model
 
-The original specification documents the core tables; later implementation reports add deletion/restoration behavior. The current README confirms that migrations extend through `0010`.
+The original specification documents the core tables; later implementation reports add deletion/restoration behavior. Migrations now extend through `0022` (section 9.1 lists them).
 
 ### 8.1 `decks`
 
@@ -1089,6 +1089,8 @@ The project history gives this high-level progression:
 | `0018` | Image occlusion: `occlusions`, and `occlusion_id`/`occlusion_number` on `flashcards` (branch `claude/sources-image-occlusion-8pmk5r`; section 4.15) |
 | `0019` | Text recognition: `recognitions`, what was read from each kept picture or PDF page (branch `claude/project-thread-50ujao`; section 4.17) |
 | `0020` | Tags: `tags`, `card_tags`, `note_tags` (branch `claude/project-thread-riahrm`; section 4.21) |
+| `0021` | Exams: `exams`, a date on a deck or a tag |
+| `0022` | `source_note_id` on `flashcards`: the note a card came from |
 
 The first seven are described in the original specification. The final three are established by your later feature reports and repository history.
 
@@ -1234,21 +1236,19 @@ The current README is explicit about these gaps.
 
 - Keeping originals of anything but imported documents (v0.8.0 keeps imported documents as sources, section 4.16, and pictures in notes and on cards, section 4.14).
 - Pictures in CSV, pictures in Anki cloze notes (front/back notes' pictures come since v0.9.1), and dropping files into the window.
-- OCR beyond v0.9.0's (section 4.17): no searching recognised text, no text drawn as vector shapes, no accents in the built-in engine (a local vision model reads them, section 4.20).
+- OCR beyond v0.9.0's (section 4.17): no searching recognised text, no text drawn as vector shapes, only some Italian accents restored by the built-in engine (a local vision model reads them, section 4.20).
 - Audio transcription.
-- YouTube transcript import.
-- Web clipping.
+- Fetching a YouTube transcript or a web page by address (saved files can be imported, since v0.11.0).
 - Rich-text formatting, or Markdown while editing. Markdown is shown formatted when reading a note (section 4.12).
 
 
 ### AI
 
-- Flashcard generation beyond v0.4.0's local suggestions: no cloud providers, no choice of card count, and no suggestions from notes over 12,000 characters.
-- Summaries.
+- Flashcard generation beyond v0.4.0's local suggestions: no cloud providers and no suggestions from notes over 12,000 characters. The number of cards is chosen automatically, by design (PR #42 declined a card-count choice).
+- Summaries beyond the tutor's summary of one note (v0.11.0).
 - Quizzes beyond multiple choice on one note (section 4.9).
 - Memory aids beyond help with a card after repeated Agains (section 4.8).
-- Feynman feedback.
-- Socratic tutoring.
+- Tutoring beyond the tutor's graded open questions and single follow-up question (v0.11.0).
 - Local-model setup inside Synapse (Ollama is installed and managed by the user).
 - Cloud-provider integrations.
 - Local/cloud routing.
@@ -1265,8 +1265,7 @@ The current README is explicit about these gaps.
 
 ### Analytics and personalization
 
-- User-facing statistics beyond the Study Desk's count of today's reviews and the Statistics screen (30 days of reviews, true retention, cards by state, 14-day due forecast).
-- Streaks.
+- User-facing statistics beyond the Study Desk's count of today's reviews and the Statistics screen (30 days of reviews, true retention, cards by state, 14-day due forecast, streaks and a 365-day calendar).
 - XP.
 - Mastery percentages.
 - Per-deck FSRS parameters or automatic re-fitting (one global set, fitted on request since the 2026-10-19 round). Desired retention can be set globally and per deck (section 5.3).

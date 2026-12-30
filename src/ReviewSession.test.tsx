@@ -117,6 +117,19 @@ describe("reviewing a card", () => {
     expect(screen.getByText(CARDS[0].back)).toBeTruthy();
   });
 
+  it("ignores keys pressed in a dialog over the card, such as the command palette", async () => {
+    const session = startSession();
+    const user = userEvent.setup();
+    await reveal(user, CARDS[0]);
+    // Clicking a dialog's text leaves focus on the dialog itself.
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+
+    fireEvent.keyDown(dialog, { key: "3" });
+
+    expect(session.ratings()).toEqual([]);
+    dialog.remove();
+  });
+
   it("rates one card while a number key is held down", async () => {
     const session = startSession();
     const user = userEvent.setup();

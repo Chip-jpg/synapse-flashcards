@@ -10,7 +10,7 @@ import {
   type StudyCalendar,
 } from "./api";
 import { Message, useFocusOnMount } from "./ui";
-import { useT } from "./i18n";
+import { useT, locale } from "./i18n";
 
 type StatsState =
   | { status: "loading" }
@@ -394,7 +394,7 @@ function percent(part: number, whole: number): string {
 /** A local `YYYY-MM-DD` date as a short date, e.g. "Oct 19". */
 function formatDay(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, {
+  return new Date(year, month - 1, date).toLocaleDateString(locale(), {
     month: "short",
     day: "numeric",
   });

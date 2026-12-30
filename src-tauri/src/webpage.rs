@@ -400,6 +400,8 @@ fn render(tokens: &[Tok], keep_chrome: bool, drop_forms: bool) -> (String, usize
         if let Some((skipped, depth)) = &mut skip {
             let mut finished = false;
             match token {
+                // HTML lets `</head>` be left out: `<body>` ends it then.
+                Tok::Open { name, .. } if skipped == "head" && name == "body" => finished = true,
                 Tok::Open { name, raw }
                     if name.as_str() == skipped.as_str() && !raw.ends_with("/>") =>
                 {
@@ -424,7 +426,8 @@ fn render(tokens: &[Tok], keep_chrome: bool, drop_forms: bool) -> (String, usize
                     || (drop_forms && name == "form")
                     || (!keep_chrome && CHROME.contains(&name));
                 if dropped {
-                    if !raw.ends_with("/>") {
+                    // `<embed>` has no closing tag to wait for.
+                    if !raw.ends_with("/>") && name != "embed" {
                         skip = Some((name.to_string(), 1));
                     }
                 } else {
@@ -843,6 +846,20 @@ mod tests {
 
     fn page(bytes: &[u8]) -> Page {
         read(std::str::from_utf8(bytes).unwrap())
+    }
+
+    #[test]
+    fn a_void_embed_does_not_swallow_the_rest_of_the_page() {
+        let page = read("<p>Before.</p><embed src=\"clip.swf\"><p>After.</p>");
+        assert_eq!(page.body, "Before.\n\nAfter.");
+    }
+
+    #[test]
+    fn a_head_without_its_closing_tag_ends_where_the_body_starts() {
+        // HTML lets `</head>` be left out, and minified pages do.
+        let page = read("<head><title>T</title><body><p>Text.</p></body>");
+        assert_eq!(page.title.as_deref(), Some("T"));
+        assert_eq!(page.body, "Text.");
     }
 
     #[test]
